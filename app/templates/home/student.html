@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block title %}Beranda{% endblock %}
+{% block content %}
+<div>
+  <h1>Halo, {{ current.user.full_name.split()[0] }}</h1>
+  <p class="muted">{{ "Kelas " ~ school_class.name if school_class else "Belum masuk kelas" }}</p>
+</div>
+<section class="card">
+  <h2>Mau belajar apa hari ini?</h2>
+  {% if scopes %}
+  <div class="grid">
+    {% for scope in scopes %}<a class="button primary" href="/tutor?mapel={{ scope.key }}">{{ scope.subject_name }}</a>{% endfor %}
+  </div>
+  {% else %}
+  <p class="muted">Belum ada mapel di kelasmu. Tanyakan ke operator sekolah.</p>
+  {% endif %}
+</section>
+<section class="card">
+  <h2>Pertanyaanmu ke guru</h2>
+  {% for item in questions %}
+  <article class="item">
+    <div class="row between"><strong class="preline">{{ item.question }}</strong>
+      <span class="badge {{ 'ok' if item.answered_at else 'warn' }}">{{ "Dijawab" if item.answered_at else "Menunggu" }}</span></div>
+    {% if item.answered_at %}<p class="preline">{{ item.answer }}</p>{% endif %}
+    <span class="small muted">{{ item.subject.name }}{% if item.teacher %} · dijawab {{ item.teacher.full_name }}{% endif %}</span>
+  </article>
+  {% else %}
+  <p class="muted">Belum ada. Saat tutor tidak tahu jawabannya, kamu bisa meneruskannya ke guru.</p>
+  {% endfor %}
+</section>
+{% endblock %}

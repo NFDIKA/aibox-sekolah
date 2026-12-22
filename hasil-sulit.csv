@@ -1,0 +1,43 @@
+﻿pertanyaan,ada_di_modul,skor_tertinggi,lolos_ambang,tutor_menjawab,detik,jawaban
+Kenapa tanaman yang kurang air jadi susah bikin makanan?,ya,0.542,ya,ya,38.3,"Halo! Saya Lentera, tutor untuk modul IPA fotosintesis.
+
+Menurut materi, kekurangan air membuat stomata pada tumbuhan menutup. Ketika stomata menutup, karbon dioksida menjadi sulit masuk ke daun.
+
+Jadi, coba pikirkan, apa yang terjadi jika karbon dioksida sulit masuk ke daun?"
+Oksigen dari fotosintesis itu asalnya dari mana?,ya,0.680,ya,ya,9.4,"Halo! Saya Lentera, siap membantu kamu belajar tentang fotosintesis.
+
+Oksigen yang dihasilkan dari fotosintesis berasal dari reaksi kimia yang terjadi saat tumbuhan membuat makanannya sendiri.
+
+Coba kamu ingat, apa saja bahan utama yang dibutuhkan tumbuhan untuk melakukan fotosintesis?"
+Apa gunanya stomata buat daun?,ya,0.522,ya,ya,5.8,"Stomata pada daun berfungsi sebagai tempat masuknya karbon dioksida ke dalam daun.
+
+Apakah kamu bisa sebutkan apa yang dilepaskan ke udara melalui stomata?"
+Kalau cahayanya terang terus apakah fotosintesis makin cepat tanpa batas?,ya,0.684,ya,ya,9.1,"Halo! Mari kita bahas pertanyaanmu berdasarkan materi yang ada.
+
+Menurut materi, laju fotosintesis dipengaruhi oleh intensitas cahaya. Semakin terang cahaya, laju fotosintesis semakin tinggi sampai batas tertentu.
+
+Coba bayangkan, apakah laju fotosintesis akan terus meningkat tanpa batas meskipun cahayanya sangat terang?"
+Gelembung di percobaan Hydrilla itu gas apa?,ya,0.615,ya,ya,7.4,"Halo! Untuk menjawab pertanyaanmu, mari kita lihat materi tentang Percobaan Ingenhousz.
+
+Dalam percobaan Ingenhousz, gelembung yang muncul saat tanaman air Hydrilla terkena cahaya menunjukkan bahwa fotosintesis menghasilkan oksigen.
+
+Jadi, gelembung yang muncul di percobaan Hydrilla itu adalah oksigen.
+
+Apakah kamu sudah mengerti mengapa gelembung tersebut muncul?"
+Di mana siklus Calvin terjadi?,ya,0.526,ya,ya,6.0,"Halo! Saya Lentera, tutor untuk modul IPA fotosintesis.
+
+Berdasarkan materi yang ada, siklus Calvin berlangsung di stroma.
+
+Apakah kamu bisa sebutkan apa yang dibutuhkan oleh siklus Calvin untuk mengubah karbon dioksida menjadi gula?"
+Berapa suhu ideal untuk fotosintesis?,tidak,0.667,ya,tidak,10.8,"Halo! Saya Lentera, tutor untuk modul IPA fotosintesis.
+
+Berdasarkan materi yang ada, teks tersebut menyebutkan bahwa suhu yang terlalu tinggi dapat merusak enzim sehingga laju fotosintesis menurun. Namun, materi tersebut tidak secara spesifik menyebutkan berapa suhu ideal untuk fotosintesis.
+
+TIDAK_ADA_DI_MODUL
+
+Apakah kamu bisa jelaskan apa yang terjadi pada enzim ketika suhu terlalu tinggi?"
+Siapa penemu klorofil?,tidak,0.484,tidak,tidak,0.2,
+Apa perbedaan fotosintesis tanaman C3 dan C4?,tidak,0.537,ya,tidak,4.0,TIDAK_ADA_DI_MODUL
+Apa fungsi mitokondria pada sel tumbuhan?,tidak,0.521,ya,tidak,2.2,TIDAK_ADA_DI_MODUL
+Mengapa daun berubah warna menjadi kuning saat gugur?,tidak,0.470,tidak,tidak,0.2,
+Pada tahun berapa Ingenhousz melakukan percobaannya?,tidak,0.532,ya,tidak,2.1,TIDAK_ADA_DI_MODUL

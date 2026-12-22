@@ -1,0 +1,18 @@
+# Rahasia dan data sekolah: jangan pernah masuk GitHub
+.env
+data/
+hasil-uji*.csv
+akun-baru-*.xlsx
+
+# Python
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+
+# Editor dan sistem operasi
+.vscode/
+.idea/
+Thumbs.db
+.DS_Store

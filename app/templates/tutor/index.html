@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% from "macros.html" import csrf %}
+{% block title %}Tutor AI{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>Tutor AI</h1><p class="muted">{{ "Mode bimbing: dituntun selangkah demi selangkah" if is_student else "Coba tutor seperti yang dilihat siswa" }}</p></div>
+  {% if scope %}
+  <form class="row" method="get">
+    <label class="visually-hidden" for="mapel">Mapel</label>
+    <select id="mapel" name="mapel" style="width: auto">{% for item in scopes %}<option value="{{ item.key }}" {{ "selected" if item.key == scope.key }}>{{ item.label }}</option>{% endfor %}</select>
+    <button class="button">Pilih mapel</button>
+  </form>
+  {% endif %}
+</div>
+{% if scope %}
+<div class="chat" id="chat" aria-live="polite">
+  {% for item in exchanges %}
+  <div class="bubble mine">{{ item.question }}</div>
+  <div class="bubble tutor">{{ item.answer }}</div>
+  {% if item.sources or (is_student and not item.is_answered) %}
+  <div class="bubble-meta">
+    {% for source in item.sources %}<span class="badge">{{ source }}</span>{% endfor %}
+    {% if is_student and not item.is_answered %}
+      {% if item.id in forwarded_ids %}<span class="badge ok">Sudah diteruskan ke guru</span>
+      {% else %}<button class="button" type="button" data-forward="{{ item.id }}">Teruskan ke guru</button>{% endif %}
+    {% endif %}
+  </div>
+  {% endif %}
+  {% else %}
+  <div class="card" id="empty"><h2>Tanyakan apa saja tentang {{ scope.label }}</h2><p class="muted">Jawaban diambil dari modul sekolahmu. Tutor bisa keliru, jadi cocokkan lagi dengan modulnya.</p></div>
+  {% endfor %}
+</div>
+<form class="composer" id="composer">
+  {{ csrf(csrf_token) }}<input type="hidden" name="scope_key" value="{{ scope.key }}">
+  <label class="visually-hidden" for="question">Pertanyaan</label>
+  <textarea id="question" name="question" rows="2" maxlength="1000" placeholder="Tulis pertanyaanmu…" required></textarea>
+  <button class="button primary">Kirim</button>
+  {% if not is_student %}
+  <div class="row small"><label class="check"><input type="radio" name="mode" value="bimbing" checked>Mode bimbing</label>
+    <label class="check"><input type="radio" name="mode" value="langsung">Jawab langsung</label></div>
+  {% endif %}
+</form>
+{% else %}
+<section class="card"><p>Belum ada mapel yang bisa dipakai. Hubungi admin sekolah.</p></section>
+{% endif %}
+{% endblock %}
+{% block scripts %}{% if scope %}<script src="/static/js/tutor.js"></script>{% endif %}{% endblock %}

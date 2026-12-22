@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% block title %}Pengguna{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>Pengguna</h1><p class="muted">{{ counts.get("siswa", 0) }} siswa, {{ counts.get("guru", 0) }} guru, dan {{ counts.get("admin", 0) }} admin aktif</p></div>
+  <div class="row"><a class="button" href="/admin/pengguna/impor">Impor dari Excel</a><a class="button primary" href="/admin/pengguna/baru">Tambah pengguna</a></div>
+</div>
+<section class="card">
+  <form class="row" method="get">
+    <label class="visually-hidden" for="cari">Cari pengguna</label>
+    <input id="cari" name="cari" value="{{ search }}" placeholder="Cari nama atau NISN/NIP" style="flex: 1 1 220px; width: auto">
+    <label class="visually-hidden" for="peran">Peran</label>
+    <select id="peran" name="peran" style="width: auto">
+      <option value="">Semua peran</option>
+      {% for role in roles %}<option value="{{ role.value }}" {{ "selected" if role.value == selected_role }}>{{ role.value | capitalize }}</option>{% endfor %}
+    </select>
+    <button class="button">Cari</button>
+  </form>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Nama</th><th>Username</th><th>Peran</th><th>Kelas</th><th>Status</th><th>Login terakhir</th><th></th></tr></thead>
+      <tbody>
+        {% for user, class_name in result.rows %}
+        <tr>
+          <th scope="row">{{ user.full_name }}</th><td>{{ user.username }}</td><td>{{ user.role | capitalize }}</td><td>{{ class_name or "-" }}</td>
+          <td><span class="badge {{ 'ok' if user.is_active }}">{{ "Aktif" if user.is_active else "Nonaktif" }}</span></td>
+          <td>{{ user.last_login_at | waktu }}</td>
+          <td><a href="/admin/pengguna/{{ user.id }}" aria-label="Edit {{ user.full_name }}">Edit</a></td>
+        </tr>
+        {% else %}
+        <tr><td colspan="7" class="muted">Tidak ada pengguna yang cocok.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <div class="row between small">
+    <span class="muted">{{ result.total }} pengguna · halaman {{ result.page }} dari {{ result.page_count }}</span>
+    <div class="row">
+      {% set query = "cari=" ~ (search | urlencode) ~ "&peran=" ~ (selected_role | urlencode) %}
+      {% if result.page > 1 %}<a class="button" href="?{{ query }}&hal={{ result.page - 1 }}">Sebelumnya</a>{% endif %}
+      {% if result.page < result.page_count %}<a class="button" href="?{{ query }}&hal={{ result.page + 1 }}">Berikutnya</a>{% endif %}
+    </div>
+  </div>
+</section>
+{% endblock %}

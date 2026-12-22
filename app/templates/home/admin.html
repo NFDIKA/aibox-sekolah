@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block title %}Ringkasan{% endblock %}
+{% block content %}
+<h1>Ringkasan</h1>
+<div class="notice {{ '' if health.is_ready else 'warn' }}">{{ health.detail }}</div>
+<div class="grid">
+  <section class="card"><span class="muted">Siswa aktif</span><span class="stat">{{ counts.get("siswa", 0) }}</span></section>
+  <section class="card"><span class="muted">Guru aktif</span><span class="stat">{{ counts.get("guru", 0) }}</span></section>
+  <section class="card"><span class="muted">Kelas</span><span class="stat">{{ class_count }}</span></section>
+  <section class="card"><span class="muted">Pengajaran</span><span class="stat">{{ teaching_count }}</span></section>
+</div>
+<section class="card">
+  <h2>Urutan menyiapkan sekolah</h2>
+  <ol>
+    <li>Buat kelas dan mapel di <a href="/admin/akademik">Kelas dan pengajaran</a>.</li>
+    <li>Tambah guru dan siswa di <a href="/admin/pengguna">Pengguna</a>, satu per satu atau dari Excel.</li>
+    <li>Tentukan guru mengajar mapel apa di kelas mana.</li>
+    <li>Guru mengunggah modul. Setelah itu siswa bisa memakai tutor.</li>
+  </ol>
+</section>
+{% endblock %}

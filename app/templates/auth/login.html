@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block title %}Masuk{% endblock %}
+{% block body %}
+<main class="login">
+  <section class="login-intro">
+    <strong>{{ settings.school_name }}</strong>
+    <div>
+      <h1>Belajar lebih terarah bersama {{ settings.assistant_name }}</h1>
+      <p>Asisten belajar yang memakai modul sekolahmu sendiri dan berjalan di sekolah.</p>
+    </div>
+  </section>
+  <section class="login-form">
+    <div>
+      <div><h2 style="font-size: 28px">Masuk</h2><p class="muted">Gunakan akun yang diberikan sekolah</p></div>
+      {% if flash %}<div class="notice" role="status">{{ flash }}</div>{% endif %}
+      {% if error %}<div class="notice error" role="alert">{{ error }}</div>{% endif %}
+      <form class="form" method="post" action="/login">
+        <label class="field"><span>NISN, NIP, atau username</span>
+          <input name="username" value="{{ username or '' }}" autocomplete="username" autocapitalize="none" required autofocus></label>
+        <label class="field"><span>Password</span>
+          <input name="password" type="password" autocomplete="current-password" required></label>
+        <button class="button primary">Masuk</button>
+      </form>
+      <p class="small muted">Lupa password? Hubungi operator sekolah untuk mengatur ulang.</p>
+    </div>
+  </section>
+</main>
+{% endblock %}

@@ -1,0 +1,6 @@
+{% macro csrf(token) %}<input type="hidden" name="csrf_token" value="{{ token }}">{% endmacro %}
+
+{% macro status_badge(status) %}
+{% set styles = {"siap": "ok", "diproses": "warn", "gagal": "danger"} %}
+<span class="badge {{ styles[status] }}">{{ status | capitalize }}</span>
+{% endmacro %}

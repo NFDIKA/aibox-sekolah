@@ -1,0 +1,101 @@
+"""Pertanyaan siswa yang diteruskan ke guru dan jawabannya."""
+
+from sqlalchemy import exists, select
+from sqlalchemy.orm import Session, joinedload
+
+from app.core.database import utcnow
+from app.core.errors import AppError, NotFoundError
+from app.modules.academics.models import Teaching
+from app.modules.academics.service import get_student_class
+from app.modules.inbox.models import ForwardedQuestion
+from app.modules.materials.models import Material
+from app.modules.materials.service import add_teacher_answer
+from app.modules.tutor.models import TutorExchange
+from app.modules.users.models import User
+
+ANSWERED_LIMIT = 20
+_RELATIONS = (
+    joinedload(ForwardedQuestion.student),
+    joinedload(ForwardedQuestion.teacher),
+    joinedload(ForwardedQuestion.school_class),
+    joinedload(ForwardedQuestion.subject),
+)
+
+
+def forward(db: Session, student: User, exchange: TutorExchange) -> str:
+    if exchange.is_answered:
+        raise AppError("Pertanyaan ini sudah dijawab tutor.")
+    if exchange.id in forwarded_exchange_ids(db, student.id):
+        return "Pertanyaan ini sudah diteruskan ke gurumu."
+    school_class = get_student_class(db, student.id)
+    if school_class is None or school_class.grade != exchange.grade:
+        raise AppError("Pertanyaan ini berasal dari kelas lamamu, jadi tidak bisa diteruskan.")
+    db.add(
+        ForwardedQuestion(
+            exchange_id=exchange.id,
+            student_id=student.id,
+            class_id=school_class.id,
+            subject_id=exchange.subject_id,
+            question=exchange.question,
+        )
+    )
+    db.commit()
+    return "Diteruskan ke gurumu. Jawabannya akan muncul di Beranda."
+
+
+def forwarded_exchange_ids(db: Session, student_id: int) -> set[int]:
+    query = select(ForwardedQuestion.exchange_id).where(ForwardedQuestion.student_id == student_id)
+    return set(db.scalars(query))
+
+
+def list_for_student(db: Session, student: User) -> list[ForwardedQuestion]:
+    query = (
+        select(ForwardedQuestion)
+        .options(*_RELATIONS)
+        .where(ForwardedQuestion.student_id == student.id)
+        .order_by(ForwardedQuestion.id.desc())
+        .limit(ANSWERED_LIMIT)
+    )
+    return list(db.scalars(query))
+
+
+def list_waiting(db: Session, teacher: User) -> list[ForwardedQuestion]:
+    query = _for_teacher(teacher).where(ForwardedQuestion.answered_at.is_(None)).order_by(ForwardedQuestion.id)
+    return list(db.scalars(query))
+
+
+def list_answered(db: Session, teacher: User) -> list[ForwardedQuestion]:
+    query = (
+        _for_teacher(teacher)
+        .where(ForwardedQuestion.answered_at.is_not(None))
+        .order_by(ForwardedQuestion.answered_at.desc())
+        .limit(ANSWERED_LIMIT)
+    )
+    return list(db.scalars(query))
+
+
+def answer(db: Session, teacher: User, question_id: int, text: str, add_to_knowledge: bool) -> Material | None:
+    """Menyimpan jawaban. Mengembalikan materi baru bila jawabannya dipakai tutor."""
+    item = db.scalar(_for_teacher(teacher).where(ForwardedQuestion.id == question_id))
+    if item is None:
+        raise NotFoundError("Pertanyaan tidak ditemukan.")
+    if item.answered_at is not None:
+        raise AppError("Pertanyaan ini sudah dijawab.")
+    text = text.strip()
+    if not text:
+        raise AppError("Jawaban wajib diisi.")
+    item.answer, item.answered_by, item.answered_at = text, teacher.id, utcnow()
+    db.commit()
+    if not add_to_knowledge:
+        return None
+    return add_teacher_answer(db, teacher, item.subject_id, item.school_class.grade, item.question, text)
+
+
+def _for_teacher(teacher: User):
+    """Guru hanya melihat pertanyaan dari kelas dan mapel yang ia ajar."""
+    is_taught = exists().where(
+        Teaching.teacher_id == teacher.id,
+        Teaching.class_id == ForwardedQuestion.class_id,
+        Teaching.subject_id == ForwardedQuestion.subject_id,
+    )
+    return select(ForwardedQuestion).options(*_RELATIONS).where(is_taught)

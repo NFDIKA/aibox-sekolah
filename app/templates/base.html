@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="id" data-theme="dark" style="--accent: {{ settings.accent_color }}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}{% endblock %} · {{ settings.assistant_name }}</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="/static/css/app.css">
+  <script src="/static/js/theme.js"></script>
+</head>
+<body>
+{% block body %}
+<div class="shell">
+  <aside class="sidebar">
+    <div class="brand">
+      <span class="logo" aria-hidden="true">AI</span>
+      <div><strong>{{ settings.assistant_name }}</strong><span class="small muted">{{ settings.school_name }}</span></div>
+    </div>
+    {% if current %}
+    {% set menus = {
+      "admin": [("/", "Ringkasan"), ("/admin/pengguna", "Pengguna"), ("/admin/akademik", "Kelas dan pengajaran")],
+      "guru": [("/", "Beranda"), ("/guru/modul", "Modul"), ("/guru/soal", "Pembuat soal"), ("/guru/pertanyaan", "Pertanyaan masuk"), ("/tutor", "Coba tutor")],
+      "siswa": [("/", "Beranda"), ("/tutor", "Tutor AI")],
+    } %}
+    <nav class="menu" aria-label="Menu utama">
+      {% for url, label in menus[current.user.role] %}
+      {% set path = request.url.path %}
+      <a href="{{ url }}" {% if path == url or (url != "/" and path.startswith(url)) %}aria-current="page"{% endif %}>{{ label }}</a>
+      {% endfor %}
+    </nav>
+    <div class="account">
+      <div><strong>{{ current.user.full_name }}</strong><br><span class="small muted">{{ current.user.role | capitalize }}</span></div>
+      <div class="row">
+        <a class="small" href="/akun/password">Ganti password</a>
+        <button class="button" type="button" data-toggle-theme>Tema</button>
+        <form method="post" action="/logout">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+          <button class="button">Keluar</button>
+        </form>
+      </div>
+    </div>
+    {% endif %}
+  </aside>
+  <main class="content">
+    {% if flash %}<div class="notice" role="status">{{ flash }}</div>{% endif %}
+    {% if error %}<div class="notice error" role="alert">{{ error }}</div>{% endif %}
+    {% block content %}{% endblock %}
+  </main>
+</div>
+{% endblock %}
+{% block scripts %}{% endblock %}
+</body>
+</html>

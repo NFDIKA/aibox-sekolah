@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% from "macros.html" import csrf %}
+{% set values = values or {} %}
+{% set selected_class = (school_class.id if school_class else values.get("class_id", "")) | string %}
+{% block title %}{{ "Edit pengguna" if user else "Tambah pengguna" }}{% endblock %}
+{% block content %}
+<h1>{{ "Edit pengguna" if user else "Tambah pengguna" }}</h1>
+<section class="card" style="max-width: 560px">
+  <form class="form" method="post">
+    {{ csrf(csrf_token) }}
+    <label class="field"><span>Nama lengkap</span>
+      <input name="full_name" value="{{ user.full_name if user else values.get('full_name', '') }}" maxlength="120" required></label>
+    <label class="field"><span>Username: NISN untuk siswa, NIP atau nama akun untuk guru</span>
+      <input name="username" value="{{ user.username if user else values.get('username', '') }}" maxlength="60" autocapitalize="none" required></label>
+    {% if user %}
+    <p class="small muted">Peran: {{ user.role | capitalize }}. Peran tidak bisa diubah setelah akun dibuat.</p>
+    {% else %}
+    <label class="field"><span>Peran</span>
+      <select name="role">{% for role in roles | reverse %}<option value="{{ role.value }}" {{ "selected" if role.value == values.get("role") }}>{{ role.value | capitalize }}</option>{% endfor %}</select></label>
+    {% endif %}
+    {% if not user or user.role == "siswa" %}
+    <label class="field"><span>Kelas, hanya untuk siswa</span>
+      <select name="class_id"><option value="">Pilih kelas</option>
+        {% for item in classes %}<option value="{{ item.id }}" {{ "selected" if item.id | string == selected_class }}>{{ item.name }}</option>{% endfor %}</select></label>
+    {% endif %}
+    {% if user %}<label class="check"><input type="checkbox" name="is_active" value="true" {{ "checked" if user.is_active }}>Akun aktif</label>{% endif %}
+    <div class="row"><button class="button primary">Simpan</button><a class="button" href="/admin/pengguna">Batal</a></div>
+  </form>
+</section>
+{% if user %}
+<section class="card" style="max-width: 560px">
+  <h2>Tindakan lain</h2>
+  <div class="row">
+    <form method="post" action="/admin/pengguna/{{ user.id }}/reset-password">{{ csrf(csrf_token) }}
+      <button class="button" data-confirm="Buat password sementara baru untuk {{ user.full_name }}?">Reset password</button></form>
+    <form method="post" action="/admin/pengguna/{{ user.id }}/hapus">{{ csrf(csrf_token) }}
+      <button class="button danger" data-confirm="Hapus akun {{ user.full_name }} secara permanen?">Hapus akun</button></form>
+  </div>
+  <p class="small muted">Akun yang sudah punya riwayat belajar atau mengajar tidak bisa dihapus, cukup dinonaktifkan.</p>
+</section>
+{% endif %}
+{% endblock %}

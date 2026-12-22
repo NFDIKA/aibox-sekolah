@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% from "macros.html" import csrf %}
+{% block title %}Pertanyaan masuk{% endblock %}
+{% block content %}
+<div><h1>Pertanyaan masuk</h1><p class="muted">Pertanyaan siswa yang tidak ada jawabannya di modul.</p></div>
+<section class="card">
+  <h2>Menunggu jawaban</h2>
+  {% for item in waiting %}
+  <article class="item">
+    <strong class="preline">{{ item.question }}</strong>
+    <span class="small muted">{{ item.student.full_name }} · {{ item.school_class.name }} · {{ item.subject.name }} · {{ item.created_at | waktu }}</span>
+    <form class="form" method="post" action="/guru/pertanyaan/{{ item.id }}/jawab">{{ csrf(csrf_token) }}
+      <label class="field"><span>Jawaban Anda</span><textarea name="answer" rows="3" required></textarea></label>
+      <label class="check"><input type="checkbox" name="add_to_knowledge" value="true">Pakai jawaban ini untuk siswa lain. Pastikan tidak ada nama atau hal pribadi.</label>
+      <div><button class="button primary">Kirim jawaban</button></div></form>
+  </article>
+  {% else %}<p class="muted">Tidak ada pertanyaan yang menunggu.</p>{% endfor %}
+</section>
+{% if answered %}
+<section class="card">
+  <h2>Sudah dijawab</h2>
+  {% for item in answered %}
+  <article class="item"><strong class="preline">{{ item.question }}</strong><p class="preline">{{ item.answer }}</p>
+    <span class="small muted">{{ item.student.full_name }} · {{ item.school_class.name }} · {{ item.answered_at | waktu }}</span></article>
+  {% endfor %}
+</section>
+{% endif %}
+{% endblock %}

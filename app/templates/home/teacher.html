@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block title %}Beranda guru{% endblock %}
+{% block content %}
+<h1>Halo, {{ current.user.full_name }}</h1>
+<div class="grid">
+  <section class="card"><span class="muted">Pertanyaan menunggu</span><span class="stat">{{ waiting_count }}</span><a href="/guru/pertanyaan">Jawab pertanyaan</a></section>
+  <section class="card"><span class="muted">Materi</span><span class="stat">{{ material_count }}</span><a href="/guru/modul">Kelola modul</a></section>
+  <section class="card"><span class="muted">Paket soal</span><span class="stat">{{ quiz_count }}</span><a href="/guru/soal">Buat soal</a></section>
+</div>
+<section class="card">
+  <h2>Kelas yang Anda ajar</h2>
+  {% if teachings %}
+  <div class="row">{% for item in teachings %}<span class="badge">{{ item.subject.name }} · {{ item.school_class.name }}</span>{% endfor %}</div>
+  {% else %}
+  <p class="muted">Belum ada. Minta admin menambahkan pengajaran Anda.</p>
+  {% endif %}
+</section>
+{% endblock %}
