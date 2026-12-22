@@ -72,6 +72,15 @@ def list_teachings(db: Session, teacher_id: int | None = None) -> list[Teaching]
     return sorted(db.scalars(query), key=lambda item: (item.subject.name, item.school_class.name))
 
 
+def teacher_names_by_subject(db: Session, school_class: SchoolClass | None) -> dict[int, str]:
+    """Nama guru setiap mapel di satu kelas."""
+    names: dict[int, list[str]] = {}
+    for item in list_teachings(db) if school_class else []:
+        if item.class_id == school_class.id:
+            names.setdefault(item.subject_id, []).append(item.teacher.full_name)
+    return {subject_id: ", ".join(teachers) for subject_id, teachers in names.items()}
+
+
 def list_teachers(db: Session) -> list[User]:
     query = select(User).where(User.role == Role.TEACHER, User.is_active).order_by(User.full_name)
     return list(db.scalars(query))

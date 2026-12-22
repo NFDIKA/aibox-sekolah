@@ -5,7 +5,7 @@
 {% block title %}{{ "Edit pengguna" if user else "Tambah pengguna" }}{% endblock %}
 {% block content %}
 <h1>{{ "Edit pengguna" if user else "Tambah pengguna" }}</h1>
-<section class="card" style="max-width: 560px">
+<section class="sheet narrow">
   <form class="form" method="post">
     {{ csrf(csrf_token) }}
     <label class="field"><span>Nama lengkap</span>
@@ -28,7 +28,7 @@
   </form>
 </section>
 {% if user %}
-<section class="card" style="max-width: 560px">
+<section class="sheet narrow">
   <h2>Tindakan lain</h2>
   <div class="row">
     <form method="post" action="/admin/pengguna/{{ user.id }}/reset-password">{{ csrf(csrf_token) }}

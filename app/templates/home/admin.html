@@ -1,21 +1,28 @@
 {% extends "base.html" %}
 {% block title %}Ringkasan{% endblock %}
 {% block content %}
-<h1>Ringkasan</h1>
-<div class="notice {{ '' if health.is_ready else 'warn' }}">{{ health.detail }}</div>
-<div class="grid">
-  <section class="card"><span class="muted">Siswa aktif</span><span class="stat">{{ counts.get("siswa", 0) }}</span></section>
-  <section class="card"><span class="muted">Guru aktif</span><span class="stat">{{ counts.get("guru", 0) }}</span></section>
-  <section class="card"><span class="muted">Kelas</span><span class="stat">{{ class_count }}</span></section>
-  <section class="card"><span class="muted">Pengajaran</span><span class="stat">{{ teaching_count }}</span></section>
-</div>
-<section class="card">
-  <h2>Urutan menyiapkan sekolah</h2>
-  <ol>
-    <li>Buat kelas dan mapel di <a href="/admin/akademik">Kelas dan pengajaran</a>.</li>
-    <li>Tambah guru dan siswa di <a href="/admin/pengguna">Pengguna</a>, satu per satu atau dari Excel.</li>
-    <li>Tentukan guru mengajar mapel apa di kelas mana.</li>
-    <li>Guru mengunggah modul. Setelah itu siswa bisa memakai tutor.</li>
+<h1>{{ settings.school_name }}</h1>
+<div class="notice {{ '' if health.is_ready else 'caution' }}">{{ health.detail }}</div>
+<dl class="figures">
+  <div><dt>Siswa aktif</dt><dd>{{ counts.get("siswa", 0) }}</dd></div>
+  <div><dt>Guru aktif</dt><dd>{{ counts.get("guru", 0) }}</dd></div>
+  <div><dt>Kelas</dt><dd>{{ class_count }}</dd></div>
+  <div><dt>Pengajaran</dt><dd>{{ teaching_count }}</dd></div>
+  <div><dt>Modul siap</dt><dd>{{ module_count }}</dd></div>
+</dl>
+{% set steps = [
+  (class_count, "Buat kelas dan mapel", "/admin/akademik", "Atur kelas"),
+  (counts.get("guru", 0) and counts.get("siswa", 0), "Tambah guru dan siswa, satu per satu atau dari Excel", "/admin/pengguna", "Kelola pengguna"),
+  (teaching_count, "Tentukan guru mengajar mapel apa di kelas mana", "/admin/akademik", "Atur pengajaran"),
+  (module_count, "Guru mengunggah modul, lalu siswa bisa memakai tutor", "", ""),
+] %}
+<section class="sheet">
+  <h2>Menyiapkan sekolah</h2>
+  <ol class="steps">
+    {% for done, text, url, label in steps %}
+    <li class="{{ 'done' if done }}" data-number="{{ loop.index }}"><span>{{ text }}<span class="visually-hidden">{{ ", sudah selesai" if done else ", belum selesai" }}</span></span>
+      {% if url %}<a class="small" href="{{ url }}">{{ label }}</a>{% endif %}</li>
+    {% endfor %}
   </ol>
 </section>
 {% endblock %}

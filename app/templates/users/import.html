@@ -3,7 +3,7 @@
 {% block title %}Impor pengguna{% endblock %}
 {% block content %}
 <div class="page-head"><h1>Impor pengguna dari Excel</h1><a class="button" href="/admin/pengguna">Kembali ke daftar</a></div>
-<section class="card">
+<section class="sheet">
   <p>Kelas harus sudah dibuat sebelum mengimpor siswa. Peran yang bisa diimpor: siswa dan guru.</p>
   <form class="row" method="post" action="/admin/pengguna/impor" enctype="multipart/form-data">
     {{ csrf(csrf_token) }}
@@ -14,23 +14,23 @@
   </form>
 </section>
 {% if preview %}
-<section class="card">
+<section class="sheet">
   <div class="row between">
-    <div class="row"><h2>Hasil pemeriksaan</h2><span class="badge ok">{{ preview.valid | length }} siap diimpor</span>
-      {% if preview.invalid %}<span class="badge danger">{{ preview.invalid | length }} bermasalah</span>{% endif %}</div>
+    <div class="row"><h2>Hasil pemeriksaan</h2><span class="state ok">{{ preview.valid | length }} siap diimpor</span>
+      {% if preview.invalid %}<span class="state danger">{{ preview.invalid | length }} bermasalah</span>{% endif %}</div>
     {% if preview.valid %}
     <form method="post" action="/admin/pengguna/impor/konfirmasi">{{ csrf(csrf_token) }}<input type="hidden" name="key" value="{{ key }}">
       <button class="button primary">Impor {{ preview.valid | length }} pengguna</button></form>
     {% endif %}
   </div>
-  {% if preview.valid %}<p class="notice warn">Setelah diimpor, file berisi password sementara akan terunduh. Simpan baik-baik karena hanya dibuat sekali.</p>{% endif %}
+  {% if preview.valid %}<p class="notice caution">Setelah diimpor, file berisi password sementara akan terunduh. Simpan baik-baik karena hanya dibuat sekali.</p>{% endif %}
   <div class="table-wrap">
     <table>
       <thead><tr><th>Baris</th><th>Nama</th><th>Username</th><th>Peran</th><th>Kelas</th><th>Keterangan</th></tr></thead>
       <tbody>
         {% for row in preview.invalid + preview.valid %}
         <tr><td>{{ row.number }}</td><th scope="row">{{ row.full_name or "-" }}</th><td>{{ row.username or "-" }}</td><td>{{ row.role or "-" }}</td><td>{{ row.class_name or "-" }}</td>
-          <td>{% if row.errors %}<span style="color: var(--danger)">{{ row.errors | join(" ") }}</span>{% else %}Siap{% endif %}</td></tr>
+          <td>{% if row.errors %}<span class="danger">{{ row.errors | join(" ") }}</span>{% else %}Siap{% endif %}</td></tr>
         {% endfor %}
       </tbody>
     </table>

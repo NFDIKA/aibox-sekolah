@@ -5,6 +5,7 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.core.database import Base, utcnow
 from app.modules.academics.models import SchoolClass, Subject
+from app.modules.materials.models import Material  # noqa: F401  (tabel tujuan material_id)
 from app.modules.users.models import User
 
 
@@ -23,6 +24,9 @@ class ForwardedQuestion(Base):
     answered_by: Mapped[int | None] = mapped_column(ForeignKey("users.id"))
     created_at: Mapped[datetime] = mapped_column(default=utcnow)
     answered_at: Mapped[datetime | None]
+    corrected_at: Mapped[datetime | None]
+    # Materi yang dibuat dari jawaban ini, bila guru mengizinkannya dipakai siswa lain.
+    material_id: Mapped[int | None] = mapped_column(ForeignKey("materials.id", ondelete="SET NULL"))
 
     student: Mapped[User] = relationship(foreign_keys=[student_id])
     teacher: Mapped[User | None] = relationship(foreign_keys=[answered_by])

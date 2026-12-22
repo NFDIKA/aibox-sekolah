@@ -4,7 +4,7 @@ import logging
 from pathlib import Path
 from uuid import uuid4
 
-from sqlalchemy import delete, select, update
+from sqlalchemy import delete, func, select, update
 from sqlalchemy.orm import Session, joinedload
 
 from app.core.config import get_settings
@@ -31,6 +31,16 @@ def list_materials(db: Session, teacher: User) -> list[Material]:
     return [item for item in db.scalars(query) if f"{item.subject_id}-{item.grade}" in scope_keys]
 
 
+def count_modules_by_scope(db: Session) -> dict[tuple[int, int], int]:
+    """Jumlah modul siap pakai per (mapel, tingkat)."""
+    query = (
+        select(Material.subject_id, Material.grade, func.count())
+        .where(Material.kind == MaterialKind.MODULE, Material.status == ProcessStatus.READY)
+        .group_by(Material.subject_id, Material.grade)
+    )
+    return {(subject_id, grade): amount for subject_id, grade, amount in db.execute(query)}
+
+
 def get_material(db: Session, teacher: User, material_id: int) -> Material:
     for material in list_materials(db, teacher):
         if material.id == material_id:
@@ -52,8 +62,14 @@ def save_upload(
 
 def add_teacher_answer(db: Session, teacher: User, subject_id: int, grade: int, question: str, answer: str) -> Material:
     """Menyimpan jawaban guru sebagai pengetahuan. Nama siswa sengaja tidak ikut disimpan."""
-    text = f"Pertanyaan: {question}\nJawaban: {answer}"
+    text = _teacher_answer_text(question, answer)
     return _add(db, question[:150], MaterialKind.TEACHER_ANSWER, subject_id, grade, teacher.id, text_content=text)
+
+
+def update_teacher_answer(db: Session, material: Material, question: str, answer: str) -> None:
+    """Materi berhenti dipakai sampai isi barunya selesai diindeks."""
+    material.text_content = _teacher_answer_text(question, answer)
+    restart_indexing(db, material)
 
 
 def restart_indexing(db: Session, material: Material) -> None:
@@ -114,6 +130,10 @@ def _build_index(db: Session, material: Material, ai: AIClient) -> None:
     material.status, material.error_message = ProcessStatus.READY, None
     material.embedding_id = ai.embedding_id
     db.commit()
+
+
+def _teacher_answer_text(question: str, answer: str) -> str:
+    return f"Pertanyaan: {question}\nJawaban: {answer}"
 
 
 def _load_sections(material: Material) -> list[Section]:

@@ -33,27 +33,31 @@ class OllamaClient(AIClient):
     def embedding_id(self) -> str:
         return self._settings.embed_model
 
+    @property
+    def chat_id(self) -> str:
+        return self._settings.chat_model
+
     def embed(self, texts: list[str]) -> list[list[float]]:
         vectors: list[list[float]] = []
         for start in range(0, len(texts), EMBED_BATCH_SIZE):
             batch = texts[start : start + EMBED_BATCH_SIZE]
-            data = self._post("/api/embed", {"model": self._settings.embed_model, "input": batch})
+            data = self._post("/api/embed", self._payload(self._settings.embed_model, input=batch))
             vectors.extend(data["embeddings"])
         return vectors
 
     def chat(self, messages: list[ChatMessage], json_schema: dict[str, Any] | None = None) -> str:
-        payload: dict[str, Any] = {
-            "model": self._settings.chat_model,
-            "messages": messages,
-            "stream": False,
-            "think": False,  # mode berpikir terlalu lambat untuk laptop tanpa GPU
-            "options": {"temperature": TEMPERATURE, "num_ctx": self._settings.ai_context_tokens},
-        }
+        payload = self._chat_payload(messages)
         if json_schema is not None:
             payload["format"] = json_schema
         with self._chat_slots:
             data = self._post("/api/chat", payload)
         return data["message"]["content"].strip()
+
+    def warm_up(self) -> None:
+        self.embed(["pemanasan"])
+        # Percakapan kosong hanya memuat model. Opsinya harus sama dengan chat(), jika tidak modelnya dimuat dua kali.
+        with self._chat_slots:
+            self._post("/api/chat", self._chat_payload([]))
 
     def health(self) -> AIHealth:
         try:
@@ -67,6 +71,18 @@ class OllamaClient(AIClient):
         if missing:
             return AIHealth(False, "Model belum terpasang. Jalankan: ollama pull " + ", ".join(missing))
         return AIHealth(True, f"Ollama siap dengan model {self._settings.chat_model}.")
+
+    def _chat_payload(self, messages: list[ChatMessage]) -> dict[str, Any]:
+        return self._payload(
+            self._settings.chat_model,
+            messages=messages,
+            stream=False,
+            think=False,  # mode berpikir terlalu lambat untuk laptop tanpa GPU
+            options={"temperature": TEMPERATURE, "num_ctx": self._settings.ai_context_tokens},
+        )
+
+    def _payload(self, model: str, **content: Any) -> dict[str, Any]:
+        return {"model": model, "keep_alive": self._settings.ai_keep_alive, **content}
 
     def _post(self, path: str, payload: dict[str, Any]) -> dict[str, Any]:
         try:

@@ -8,7 +8,9 @@ from fastapi import Request
 from fastapi.responses import HTMLResponse, RedirectResponse, Response
 from fastapi.templating import Jinja2Templates
 
+from app import __version__
 from app.core.config import BASE_DIR, get_settings
+from app.core.covers import cover_for
 
 if TYPE_CHECKING:
     from app.modules.auth.dependencies import CurrentUser
@@ -28,6 +30,8 @@ def _format_local_time(value: datetime | None) -> str:
 
 templates.env.filters["waktu"] = _format_local_time
 templates.env.globals["settings"] = get_settings()
+templates.env.globals["app_version"] = __version__
+templates.env.globals["cover_for"] = cover_for
 
 
 def render(

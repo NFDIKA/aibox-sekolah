@@ -149,7 +149,7 @@ def _fill_quiz(db: Session, quiz: Quiz, ai: AIClient) -> None:
     if not items:
         raise AppError("AI belum berhasil menyusun soal yang layak. Coba lagi atau ubah topiknya.")
     _renumber(items)
-    quiz.items = items
+    quiz.items, quiz.ai_model = items, ai.chat_id
     requested = quiz.choice_count + quiz.essay_count
     quiz.note = f"Hanya {len(items)} dari {requested} soal yang layak dipakai." if len(items) < requested else None
     quiz.status = ProcessStatus.READY

@@ -19,8 +19,9 @@ from app.modules.ai.factory import get_ai_client
 from app.modules.materials.chunker import split_sections
 from app.modules.materials.extractor import extract_sections
 from app.modules.materials.retrieval import VECTOR_TYPE, SearchHit, to_blob
+from app.modules.tutor.answers import interpret
 from app.modules.tutor.models import TutorMode
-from app.modules.tutor.prompts import NOT_FOUND_MARKER, build_messages
+from app.modules.tutor.prompts import build_messages
 
 COLUMNS = ["pertanyaan", "ada_di_modul", "skor_tertinggi", "lolos_ambang", "tutor_menjawab", "detik", "jawaban"]
 
@@ -49,6 +50,8 @@ def main() -> None:
 def run(module_path: Path, question_path: Path) -> list[dict]:
     ai = get_ai_client()
     chunks = split_sections(extract_sections(module_path))
+    print("Memuat model AI…")
+    ai.warm_up()  # supaya waktu pertanyaan pertama tidak ikut menghitung pemuatan model
     print(f"Mengindeks {len(chunks)} potongan…")
     matrix = _to_matrix(ai.embed([chunk.content for chunk in chunks]))
     with question_path.open(encoding="utf-8-sig") as file:
@@ -80,15 +83,15 @@ def _test_question(ai, title: str, chunks, matrix: np.ndarray, row: dict) -> dic
                 history=[],
             )
         )
-    is_answered = bool(answer) and NOT_FOUND_MARKER not in answer
+    final_answer = interpret(answer, settings.assistant_name) if answer else None
     return {
         "pertanyaan": row["pertanyaan"],
         "ada_di_modul": row["ada_di_modul"].strip().lower(),
         "skor_tertinggi": f"{hits[0].score:.3f}",
         "lolos_ambang": "ya" if relevant else "tidak",
-        "tutor_menjawab": "ya" if is_answered else "tidak",
+        "tutor_menjawab": "ya" if final_answer else "tidak",
         "detik": f"{time.perf_counter() - started:.1f}",
-        "jawaban": answer,
+        "jawaban": final_answer or answer,
     }
 
 

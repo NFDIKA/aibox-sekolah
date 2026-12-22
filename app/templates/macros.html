@@ -1,6 +1,16 @@
 {% macro csrf(token) %}<input type="hidden" name="csrf_token" value="{{ token }}">{% endmacro %}
 
-{% macro status_badge(status) %}
+{% macro status_label(status) %}
 {% set styles = {"siap": "ok", "diproses": "warn", "gagal": "danger"} %}
-<span class="badge {{ styles[status] }}">{{ status | capitalize }}</span>
+<span class="state {{ styles[status] }}">{{ status | capitalize }}</span>
+{% endmacro %}
+
+{% macro book_name(subject_id, label) %}
+<span class="chip-book" style="--cover: {{ cover_for(subject_id).color }}">{{ label }}</span>
+{% endmacro %}
+
+{# Buku di rak. Isi `caller` tampil di bawah judul. #}
+{% macro book(subject_id, title, url) %}
+{% set cover = cover_for(subject_id) %}
+<a class="book motif-{{ cover.motif }}" style="--cover: {{ cover.color }}" href="{{ url }}"><span><strong>{{ title }}</strong>{{ caller() }}</span></a>
 {% endmacro %}

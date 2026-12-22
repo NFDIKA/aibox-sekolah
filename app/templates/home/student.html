@@ -1,31 +1,62 @@
 {% extends "base.html" %}
+{% from "macros.html" import book %}
 {% block title %}Beranda{% endblock %}
 {% block content %}
-<div>
-  <h1>Halo, {{ current.user.full_name.split()[0] }}</h1>
-  <p class="muted">{{ "Kelas " ~ school_class.name if school_class else "Belum masuk kelas" }}</p>
+{% if last and last_scope %}
+<h1>Halo, {{ current.user.full_name.split()[0] }}. Lanjutkan yang terakhir?</h1>
+{% set body, closing = last_parts %}
+{% set excerpt = last.excerpts[0] if last.excerpts else none %}
+<section class="open-book" aria-label="Pelajaran terakhir" style="--cover: {{ cover_for(last.subject_id).color }}">
+  <div class="pages">
+    <div class="leaf">
+      <strong class="small">{{ last_scope.label }}, terakhir kamu bertanya</strong>
+      <h2>{{ last.question | truncate(110) }}</h2>
+      {% if closing %}<p>{{ settings.assistant_name }} menitipkan satu pertanyaan: {{ closing }}</p>{% endif %}
+      <a class="button primary" href="/tutor?mapel={{ last_scope.key }}">{{ "Jawab sekarang" if closing else "Lanjut belajar" }}</a>
+    </div>
+    <div class="leaf book-text">
+      <h3 class="book-text"><strong>{{ excerpt.location if excerpt else "Jawaban " ~ settings.assistant_name }}</strong></h3>
+      <p class="excerpt preline">{{ excerpt.text if excerpt else body }}</p>
+      {% if excerpt %}<span class="from small muted">Dari {{ excerpt.title }}</span>{% endif %}
+    </div>
+  </div>
+</section>
+{% else %}
+<div class="stack">
+  <h1>Halo, {{ current.user.full_name.split()[0] }}. Mau buka buku yang mana?</h1>
+  <p class="muted">Pilih satu buku, lalu tanyakan bagian yang belum kamu mengerti.</p>
 </div>
-<section class="card">
-  <h2>Mau belajar apa hari ini?</h2>
+{% endif %}
+<section class="stack" style="gap: 20px">
+  <h2>Rak bukumu{% if school_class %} di kelas {{ school_class.name }}{% endif %}</h2>
   {% if scopes %}
-  <div class="grid">
-    {% for scope in scopes %}<a class="button primary" href="/tutor?mapel={{ scope.key }}">{{ scope.subject_name }}</a>{% endfor %}
+  <div class="shelf">
+    {% for scope in scopes %}
+    {% set amount = module_counts.get((scope.subject_id, scope.grade), 0) %}
+    {% call book(scope.subject_id, scope.subject_name, "/tutor?mapel=" ~ scope.key) %}
+    <span>{{ teacher_names.get(scope.subject_id, "") }}</span><span>{{ amount ~ " modul" if amount else "Belum ada modul" }}</span>
+    {% endcall %}
+    {% endfor %}
   </div>
   {% else %}
   <p class="muted">Belum ada mapel di kelasmu. Tanyakan ke operator sekolah.</p>
   {% endif %}
 </section>
-<section class="card">
-  <h2>Pertanyaanmu ke guru</h2>
-  {% for item in questions %}
-  <article class="item">
-    <div class="row between"><strong class="preline">{{ item.question }}</strong>
-      <span class="badge {{ 'ok' if item.answered_at else 'warn' }}">{{ "Dijawab" if item.answered_at else "Menunggu" }}</span></div>
-    {% if item.answered_at %}<p class="preline">{{ item.answer }}</p>{% endif %}
-    <span class="small muted">{{ item.subject.name }}{% if item.teacher %} · dijawab {{ item.teacher.full_name }}{% endif %}</span>
-  </article>
+<section class="aside-title">
+  <h2>Balasan dari guru</h2>
+  {% if questions %}
+  <ul class="lines">
+    {% for item in questions %}
+    <li>
+      <h3 class="preline">{{ item.question }}</h3>
+      {% if item.answered_at %}<p class="book-text preline">{{ item.answer }}</p>
+      <span class="state ok">{{ item.teacher.full_name }}, {{ (item.corrected_at or item.answered_at) | waktu }}{{ " (sudah dikoreksi)" if item.corrected_at }}</span>
+      {% else %}<span class="state warn">Menunggu guru {{ item.subject.name }}</span>{% endif %}
+    </li>
+    {% endfor %}
+  </ul>
   {% else %}
-  <p class="muted">Belum ada. Saat tutor tidak tahu jawabannya, kamu bisa meneruskannya ke guru.</p>
-  {% endfor %}
+  <p class="muted">Belum ada. Saat {{ settings.assistant_name }} tidak tahu jawabannya, kamu bisa menanyakannya ke guru.</p>
+  {% endif %}
 </section>
 {% endblock %}

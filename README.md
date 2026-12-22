@@ -1,4 +1,4 @@
-# AI Box Sekolah (prototipe v0.1.0)
+# AI Box Sekolah (prototipe v0.2.0)
 
 Asisten belajar yang menjawab dari modul sekolah sendiri dan berjalan di komputer sekolah.
 
@@ -10,23 +10,22 @@ Asisten belajar yang menjawab dari modul sekolah sendiri dan berjalan di kompute
 
 ## 1. Pasang (sekali saja)
 
-Butuh Python 3.12 atau lebih baru dari <https://www.python.org/downloads/>. Saat memasang, centang **Add python.exe to PATH**.
-Buka PowerShell di folder proyek ini:
+1. Pasang Python 3.11 atau lebih baru dari <https://www.python.org/downloads/>. Centang **Add python.exe to PATH**.
+2. Klik dua kali **`pasang.bat`** dan tunggu sampai muncul "Selesai".
 
-```powershell
-py -m venv .venv
-.venv\Scripts\python -m pip install -r requirements.txt
-copy .env.example .env
-```
+`pasang.bat` membuat folder `.venv`, memasang komponen, dan menyalin `.env.example` menjadi `.env`. Aman dijalankan ulang.
+
+Sudah punya v0.1.0? Ikuti [bagian C di panduan GitHub](docs/PANDUAN_GITHUB.md). Database lama diperbarui otomatis saat
+aplikasi pertama kali dinyalakan, dan salinannya disimpan sebagai `data/aibox-sebelum-pembaruan-v0.db`.
 
 ## 2. Coba dengan data contoh
 
 ```powershell
 .venv\Scripts\python -m scripts.isi_demo
-.venv\Scripts\python run.py
+.\jalankan.bat
 ```
 
-Buka <http://localhost:8000>. Username dan password demo tampil di PowerShell.
+Browser terbuka di <http://localhost:8000>. Username dan password demo tampil di PowerShell.
 Tahap ini memakai **AI tiruan**: alurnya lengkap, tetapi jawabannya hanya kutipan modul.
 
 ## 3. Pakai AI sungguhan (Ollama)
@@ -53,7 +52,9 @@ jawabannya bisa lebih baik, tetapi lebih lambat. Ganti lewat `AIBOX_CHAT_MODEL`.
 ```
 
 Ringkasannya menampilkan rentang skor untuk pertanyaan yang ada dan tidak ada di modul.
-Isi `AIBOX_MIN_SIMILARITY` dengan angka di antara keduanya. Ulangi dengan modul dan pertanyaan asli dari guru.
+Jika rentangnya tumpang tindih, jangan naikkan ambangnya melewati skor terendah pertanyaan yang ada di modul: siswa yang
+bertanya benar akan ikut ditolak. Uji juga `pertanyaan-fotosintesis-sulit.csv`, lalu ulangi dengan modul dan pertanyaan
+asli dari guru. Skrip ini hanya menilai keputusan menjawab atau menolak; **isi jawabannya tetap dibaca guru**.
 
 ## 5. Mulai dengan data sekolah sendiri
 
@@ -64,7 +65,7 @@ Hentikan aplikasi, hapus folder `data`, lalu buat admin pertama:
 .venv\Scripts\python run.py
 ```
 
-Agar HP di WiFi yang sama bisa mengakses, jalankan `run.py --lan` dan izinkan Python di Windows Firewall
+Agar HP di WiFi yang sama bisa mengakses, jalankan `jalankan.bat --lan` dan izinkan Python di Windows Firewall
 untuk jaringan **Private**. Alamatnya `http://IP-LAPTOP:8000`; IP bisa dilihat dengan `ipconfig`.
 
 ## 6. Tes dan gaya kode
@@ -82,8 +83,7 @@ Jangan dipakai untuk data siswa sungguhan sebelum hal berikut selesai:
 - **HTTPS**: lewat `--lan`, password masih terkirim tanpa enkripsi di jaringan.
 - **Filter konten dan penanganan pesan sensitif**, misalnya siswa yang menulis sedang dalam bahaya.
 - **Backup otomatis** folder `data`, serta aturan lama penyimpanan data siswa.
-- **Migrasi database**: perubahan struktur tabel belum otomatis menyesuaikan data lama.
 
 Belum dibuat: pembagian tugas ke siswa, mode kelas, kartu jawaban, kios, dan armada.
 
-Dokumen lain: [arsitektur](docs/ARSITEKTUR.md) dan [panduan GitHub](docs/PANDUAN_GITHUB.md).
+Dokumen lain: [catatan versi](docs/CATATAN_VERSI.md), [arsitektur](docs/ARSITEKTUR.md) dan [panduan GitHub](docs/PANDUAN_GITHUB.md).

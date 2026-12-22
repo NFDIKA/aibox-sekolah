@@ -1,18 +1,38 @@
 {% extends "base.html" %}
+{% from "macros.html" import book %}
 {% block title %}Beranda guru{% endblock %}
 {% block content %}
 <h1>Halo, {{ current.user.full_name }}</h1>
-<div class="grid">
-  <section class="card"><span class="muted">Pertanyaan menunggu</span><span class="stat">{{ waiting_count }}</span><a href="/guru/pertanyaan">Jawab pertanyaan</a></section>
-  <section class="card"><span class="muted">Materi</span><span class="stat">{{ material_count }}</span><a href="/guru/modul">Kelola modul</a></section>
-  <section class="card"><span class="muted">Paket soal</span><span class="stat">{{ quiz_count }}</span><a href="/guru/soal">Buat soal</a></section>
-</div>
-<section class="card">
+<section class="sheet">
+  <div class="row between">
+    <h2>{{ waiting | length ~ " pertanyaan siswa menunggu jawaban" if waiting else "Semua pertanyaan siswa sudah dijawab" }}</h2>
+    <a class="button {{ 'primary' if waiting }}" href="/guru/pertanyaan">{{ "Jawab sekarang" if waiting else "Lihat riwayat" }}</a>
+  </div>
+  {% if waiting %}
+  <ul class="lines">
+    {% for item in waiting[:3] %}
+    <li><h3 class="preline">{{ item.question | truncate(160) }}</h3><span class="small muted">{{ item.student.full_name }}, {{ item.school_class.name }}, {{ item.subject.name }}</span></li>
+    {% endfor %}
+  </ul>
+  {% endif %}
+</section>
+<section class="stack" style="gap: 20px">
   <h2>Kelas yang Anda ajar</h2>
   {% if teachings %}
-  <div class="row">{% for item in teachings %}<span class="badge">{{ item.subject.name }} · {{ item.school_class.name }}</span>{% endfor %}</div>
+  <div class="shelf">
+    {% for item in teachings %}
+    {% call book(item.subject_id, item.subject.name ~ " " ~ item.school_class.name, "/tutor?mapel=" ~ item.subject_id ~ "-" ~ item.school_class.grade) %}<span>Coba tutornya</span>{% endcall %}
+    {% endfor %}
+  </div>
   {% else %}
   <p class="muted">Belum ada. Minta admin menambahkan pengajaran Anda.</p>
   {% endif %}
+</section>
+<section class="aside-title">
+  <h2>Bahan mengajar</h2>
+  <ul class="lines">
+    <li class="row between"><div><h3>Modul</h3><p class="muted">{{ material_count }} materi dipakai tutor untuk menjawab siswa.</p></div><a class="button" href="/guru/modul">Kelola modul</a></li>
+    <li class="row between"><div><h3>Soal</h3><p class="muted">{{ quiz_count ~ " paket soal tersimpan." if quiz_count else "Belum ada paket soal." }}</p></div><a class="button" href="/guru/soal">Buat soal</a></li>
+  </ul>
 </section>
 {% endblock %}

@@ -8,6 +8,7 @@ from sqlalchemy.orm import DeclarativeBase, Session, sessionmaker
 from sqlalchemy.pool import NullPool
 
 from app.core.config import get_settings
+from app.core.migrations import prepare_database
 
 
 class Base(DeclarativeBase):
@@ -45,4 +46,4 @@ def get_db() -> Iterator[Session]:
 def create_tables() -> None:
     import app.modules.registry  # noqa: F401  (mendaftarkan semua model)
 
-    Base.metadata.create_all(engine)
+    prepare_database(engine, Base.metadata, get_settings().database_path)

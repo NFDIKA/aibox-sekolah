@@ -26,4 +26,6 @@ class TutorExchange(Base):
     answer: Mapped[str] = mapped_column(Text)
     is_answered: Mapped[bool]  # False bila materinya tidak ada di modul
     sources: Mapped[list[str]] = mapped_column(JSON, default=list)
+    # Potongan modul yang dibaca AI: [{"title", "location", "text"}]
+    excerpts: Mapped[list[dict[str, str]]] = mapped_column(JSON, default=list, server_default="[]")
     created_at: Mapped[datetime] = mapped_column(default=utcnow)

@@ -1,10 +1,10 @@
 {% extends "base.html" %}
-{% from "macros.html" import csrf, status_badge %}
+{% from "macros.html" import csrf, status_label, book_name %}
 {% block title %}Modul{% endblock %}
 {% block content %}
-<div {{ "data-auto-refresh" if is_processing }}><h1>Modul</h1><p class="muted">Tutor hanya menjawab dari materi di halaman ini.</p></div>
+<div class="page-head" {{ "data-auto-refresh" if is_processing }}><div><h1>Modul</h1><p class="muted">Tutor hanya menjawab dari materi di halaman ini.</p></div></div>
 <div class="split">
-  <section class="card">
+  <section class="sheet">
     <h2>Unggah modul</h2>
     {% if scopes %}
     <form class="form" method="post" enctype="multipart/form-data">{{ csrf(csrf_token) }}
@@ -16,22 +16,27 @@
     <p class="small muted">Unggah hanya materi milik sekolah atau yang izinnya jelas. File hasil scan perlu diubah menjadi teks dulu.</p>
     {% else %}<p class="muted">Anda belum punya pengajaran. Hubungi admin.</p>{% endif %}
   </section>
-  <section class="card">
-    <h2>Daftar materi</h2>
-    {% for item in materials %}
-    <article class="item">
-      <div class="row between"><strong>{{ item.title }}</strong>{{ status_badge(item.status) }}</div>
-      <span class="small muted">{{ item.subject.name }} kelas {{ item.grade }} · {{ "Jawaban guru" if item.kind == "jawaban_guru" else "Modul" }} · {{ item.created_at | waktu }}</span>
-      {% if item.error_message %}<span class="small" style="color: var(--danger)">{{ item.error_message }}</span>{% endif %}
-      {% if item.status == "siap" and item.embedding_id != embedding_id %}<span class="small" style="color: var(--warn)">Model AI sudah diganti. Klik Indeks ulang agar materi ini terpakai lagi.</span>{% endif %}
-      {% if item.status != "diproses" %}
-      <div class="row">
-        <form method="post" action="/guru/modul/{{ item.id }}/indeks">{{ csrf(csrf_token) }}<button class="button">Indeks ulang</button></form>
-        <form method="post" action="/guru/modul/{{ item.id }}/hapus">{{ csrf(csrf_token) }}<button class="button danger" data-confirm="Hapus materi ini? Tutor tidak akan memakainya lagi.">Hapus</button></form>
-      </div>
-      {% endif %}
-    </article>
-    {% else %}<p class="muted">Belum ada materi. Unggah modul pertama Anda.</p>{% endfor %}
+  <section class="sheet">
+    <h2>Dipakai tutor</h2>
+    {% if materials %}
+    <ul class="lines">
+      {% for item in materials %}
+      <li>
+        <div class="row between"><h3>{{ item.title }}</h3>{{ status_label(item.status) }}</div>
+        <p class="row small muted">{{ book_name(item.subject_id, item.subject.name ~ " kelas " ~ item.grade) }}<span>{{ "Jawaban guru" if item.kind == "jawaban_guru" else "Modul" }}, {{ item.created_at | waktu }}</span></p>
+        {% if item.kind == "jawaban_guru" %}<p class="book-text preline">{{ item.text_content }}</p>{% endif %}
+        {% if item.error_message %}<p class="small danger">{{ item.error_message }}</p>{% endif %}
+        {% if item.status == "siap" and item.embedding_id != embedding_id %}<p class="small warn"><strong>Model AI sudah diganti. Klik Indeks ulang agar materi ini terpakai lagi.</strong></p>{% endif %}
+        {% if item.status != "diproses" %}
+        <div class="row" style="column-gap: 24px">
+          <form method="post" action="/guru/modul/{{ item.id }}/indeks">{{ csrf(csrf_token) }}<button class="button quiet">Indeks ulang</button></form>
+          <form method="post" action="/guru/modul/{{ item.id }}/hapus">{{ csrf(csrf_token) }}<button class="button quiet danger" data-confirm="Hapus materi ini? Tutor tidak akan memakainya lagi.">Hapus</button></form>
+        </div>
+        {% endif %}
+      </li>
+      {% endfor %}
+    </ul>
+    {% else %}<p class="muted">Belum ada materi. Unggah modul pertama Anda.</p>{% endif %}
   </section>
 </div>
 {% endblock %}

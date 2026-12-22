@@ -57,3 +57,24 @@ def test_status_menyebut_model_yang_kurang():
     health = make_client(handler).health()
     assert not health.is_ready
     assert "ollama pull model-obrolan" in health.detail
+
+
+def test_pemanasan_memuat_kedua_model_dengan_opsi_yang_sama():
+    requests = []
+
+    def handler(request):
+        body = json.loads(request.content)
+        requests.append(body)
+        return httpx.Response(200, json={"embeddings": [[1.0]], "message": {"content": "ok"}})
+
+    client = make_client(handler)
+    client.warm_up()
+    client.chat([{"role": "user", "content": "hai"}])
+    embed, warm, chat = requests
+    assert embed["model"] == "model-vektor" and warm["messages"] == []
+    assert (warm["model"], warm["options"], warm["keep_alive"]) == (chat["model"], chat["options"], chat["keep_alive"])
+
+
+def test_warna_sekolah_harus_terbaca():
+    with pytest.raises(ValueError, match="terlalu terang"):
+        Settings(_env_file=None, brand_color="#FFD400")

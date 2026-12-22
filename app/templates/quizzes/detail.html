@@ -1,37 +1,42 @@
 {% extends "base.html" %}
-{% from "macros.html" import csrf, status_badge %}
+{% from "macros.html" import csrf, status_label, book_name %}
 {% block title %}{{ quiz.topic }}{% endblock %}
 {% block content %}
 <div class="page-head" {{ "data-auto-refresh" if is_processing }}>
-  <div><a class="small" href="/guru/soal">Semua paket soal</a><h1>{{ quiz.topic }}</h1>
-    <p class="muted">{{ quiz.subject.name }} · {{ quiz.school_class.name }} · {{ quiz.difficulty | upper if quiz.difficulty == "hots" else quiz.difficulty | capitalize }} {{ status_badge(quiz.status) }}</p></div>
+  <div class="stack"><a class="small" href="/guru/soal">Semua paket soal</a><h1>{{ quiz.topic }}</h1>
+    <p class="row small muted">{{ book_name(quiz.subject_id, quiz.subject.name ~ " " ~ quiz.school_class.name) }}<span>Tingkat {{ quiz.difficulty | upper if quiz.difficulty == "hots" else quiz.difficulty }}</span>{{ status_label(quiz.status) }}{% include "quizzes/_model.html" %}</p></div>
   <div class="row">
     {% if quiz.items %}<a class="button" href="/guru/soal/{{ quiz.id }}/unduh">Unduh soal (Word)</a><a class="button" href="/guru/soal/{{ quiz.id }}/unduh?kunci=true">Unduh kunci (Word)</a>{% endif %}
-    {% if not is_processing %}<form method="post" action="/guru/soal/{{ quiz.id }}/hapus">{{ csrf(csrf_token) }}<button class="button danger" data-confirm="Hapus paket soal ini?">Hapus paket</button></form>{% endif %}
+    {% if not is_processing %}<form method="post" action="/guru/soal/{{ quiz.id }}/hapus">{{ csrf(csrf_token) }}<button class="button quiet danger" data-confirm="Hapus paket soal ini?">Hapus paket</button></form>{% endif %}
   </div>
 </div>
-{% if quiz.note %}<div class="notice warn">{{ quiz.note }}</div>{% endif %}
+{% if quiz.note %}<div class="notice caution">{{ quiz.note }}</div>{% endif %}
 {% if is_processing %}
-<section class="card"><p>AI sedang menyusun soal. Halaman ini memperbarui diri sendiri, dan Anda boleh membuka halaman lain.</p></section>
+<section class="sheet"><p class="reading">AI sedang menyusun soal. Halaman ini memperbarui diri sendiri, dan Anda boleh membuka halaman lain.</p></section>
 {% elif quiz.items %}
 <div class="notice">Periksa setiap soal dan kuncinya sebelum dibagikan. AI bisa keliru.</div>
-<form class="form" id="edit" method="post">
+<form class="sheet" id="edit" method="post" style="gap: 0">
   {{ csrf(csrf_token) }}
   {% for item in quiz.items %}
-  <section class="card">
-    <div class="row between"><h2>Soal {{ item.position }} · {{ item.kind | capitalize }}</h2>
-      <button class="button danger" form="delete-{{ item.id }}" data-confirm="Hapus soal nomor {{ item.position }}? Simpan dulu perubahan lain yang belum disimpan.">Hapus soal</button></div>
-    <label class="field"><span>Pertanyaan</span><textarea name="prompt_{{ item.id }}" rows="3" required>{{ item.prompt }}</textarea></label>
+  <section class="question">
+    <div class="row between"><h2>Soal {{ item.position }}, {{ item.kind }}</h2>
+      <button class="button quiet danger" form="delete-{{ item.id }}" data-confirm="Hapus soal nomor {{ item.position }}? Simpan dulu perubahan lain yang belum disimpan.">Hapus soal</button></div>
+    <label class="field"><span>Pertanyaan</span><textarea class="book-text" name="prompt_{{ item.id }}" rows="2" required>{{ item.prompt }}</textarea></label>
     {% if item.options %}
-    <div class="pair">{% for option in item.options %}<label class="field"><span>Pilihan {{ letters[loop.index0] }}</span><input name="option_{{ item.id }}" value="{{ option }}" required></label>{% endfor %}</div>
-    <label class="field" style="max-width: 160px"><span>Kunci</span><select name="answer_{{ item.id }}">{% for letter in letters %}<option {{ "selected" if letter == item.answer }}>{{ letter }}</option>{% endfor %}</select></label>
+    <fieldset class="options"><legend>Pilihan, tandai kunci yang benar</legend>
+      {% for option in item.options %}
+      {% set letter = letters[loop.index0] %}
+      <div class="option"><input type="radio" name="answer_{{ item.id }}" value="{{ letter }}" aria-label="{{ letter }} adalah kunci" {{ "checked" if letter == item.answer }}><span>{{ letter }}</span>
+        <input name="option_{{ item.id }}" value="{{ option }}" aria-label="Isi pilihan {{ letter }}" required></div>
+      {% endfor %}
+    </fieldset>
     {% else %}
-    <label class="field"><span>Jawaban</span><textarea name="answer_{{ item.id }}" rows="3" required>{{ item.answer }}</textarea></label>
+    <label class="field"><span>Jawaban</span><textarea name="answer_{{ item.id }}" rows="2" required>{{ item.answer }}</textarea></label>
     {% endif %}
     <label class="field"><span>Pembahasan</span><textarea name="explanation_{{ item.id }}" rows="2">{{ item.explanation }}</textarea></label>
   </section>
   {% endfor %}
-  <div><button class="button primary">Simpan perubahan</button></div>
+  <div class="save-bar"><button class="button primary">Simpan perubahan</button></div>
 </form>
 {% for item in quiz.items %}<form id="delete-{{ item.id }}" method="post" action="/guru/soal/{{ quiz.id }}/butir/{{ item.id }}/hapus">{{ csrf(csrf_token) }}</form>{% endfor %}
 {% endif %}

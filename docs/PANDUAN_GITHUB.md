@@ -1,13 +1,13 @@
 # Panduan push ke GitHub
 
-Semua perintah dijalankan di PowerShell. Ganti `USERNAME` dengan akun GitHub Anda.
+Semua perintah bisa dijalankan di **cmd** atau PowerShell. Ganti `USERNAME` dengan akun GitHub Anda.
 
 ## A. Persiapan (sekali saja)
 
-1. Pasang Git dari <https://git-scm.com/downloads>, lalu buka PowerShell baru.
+1. Pasang Git dari <https://git-scm.com/downloads>, lalu buka jendela cmd baru.
 2. Kenalkan diri Anda ke Git:
 
-   ```powershell
+   ```bat
    git config --global user.name "Nama Anda"
    git config --global user.email "email-akun-github@contoh.com"
    ```
@@ -19,8 +19,8 @@ Semua perintah dijalankan di PowerShell. Ganti `USERNAME` dengan akun GitHub And
 
 Ekstrak ZIP, lalu masuk ke folder proyeknya (yang berisi `run.py`):
 
-```powershell
-cd C:\Proyek\aibox-sekolah
+```bat
+cd /d C:\Users\aoe\Downloads\aibox-sekolah
 git init -b main
 git add .
 git status
@@ -29,8 +29,8 @@ git status
 **Berhenti dan periksa daftarnya.** Tidak boleh ada `.env`, folder `data/`, atau `.venv/`. Ketiganya sudah diabaikan
 lewat `.gitignore`. Jika aman:
 
-```powershell
-git commit -m "Prototipe AI Box v0.1.0"
+```bat
+git commit -m "Prototipe AI Box v0.2.0"
 git remote add origin https://github.com/USERNAME/aibox-sekolah.git
 git push -u origin main
 ```
@@ -39,41 +39,50 @@ Jendela browser akan terbuka untuk login GitHub. Setelah itu, muat ulang halaman
 
 ## C. Saat menerima ZIP versi baru
 
-1. Ekstrak ZIP baru ke folder **sementara**, misalnya `C:\Proyek\baru`.
-2. Pastikan perubahan Anda sendiri sudah di-commit. `git status` harus menampilkan "nothing to commit".
+Contoh ini memakai folder proyek `C:\Users\aoe\Downloads\aibox-sekolah`. Sesuaikan jika folder Anda berbeda.
 
-   ```powershell
-   cd C:\Proyek\aibox-sekolah
+1. Hentikan AI Box dengan **Ctrl+C**.
+2. Ekstrak ZIP baru ke folder **sementara**, misalnya `C:\Users\aoe\Downloads\aibox-baru`. Di dalamnya harus ada
+   `aibox-sekolah\run.py`.
+3. Jika proyek sudah memakai Git, simpan dulu perubahan Anda sendiri:
+
+   ```bat
+   cd /d C:\Users\aoe\Downloads\aibox-sekolah
    git status
    ```
 
-3. Salin versi baru ke folder proyek. Perintah ini juga menghapus file kode yang sudah tidak dipakai, tetapi
-   menjaga riwayat Git, database, dan pengaturan Anda:
+   Lanjutkan setelah muncul "nothing to commit". Jika belum, jalankan `git add .` lalu `git commit -m "Perubahan saya"`.
 
-   ```powershell
-   robocopy C:\Proyek\baru\aibox-sekolah C:\Proyek\aibox-sekolah /MIR /XD .git .venv data /XF .env
+4. Salin versi baru ke folder proyek:
+
+   ```bat
+   robocopy "C:\Users\aoe\Downloads\aibox-baru\aibox-sekolah" "C:\Users\aoe\Downloads\aibox-sekolah" /MIR /XD .git .venv data /XF .env hasil-*.csv akun-baru-*.xlsx
    ```
 
-   Periksa urutannya: folder **baru** ditulis lebih dulu, folder **proyek** belakangan.
+   **Periksa urutannya:** folder **baru** di depan, folder **proyek** di belakang. `/MIR` menghapus file lain di folder
+   proyek yang tidak ada di versi baru. Yang dijaga: `.git`, `.venv`, `data`, `.env`, hasil uji, dan file akun baru.
+   Pindahkan dulu file pribadi lain dari folder itu.
 
-4. Lihat apa saja yang berubah, jalankan tes, lalu push:
+5. Pasang komponennya, lalu coba:
 
-   ```powershell
+   ```bat
+   cd /d C:\Users\aoe\Downloads\aibox-sekolah
+   pasang.bat
+   jalankan.bat
+   ```
+
+6. Jika berjalan baik, hentikan dengan Ctrl+C dan push:
+
+   ```bat
    git status
-   git diff --stat
-   .venv\Scripts\python -m pip install -r requirements-dev.txt
-   .venv\Scripts\python -m pytest
    git add .
    git commit -m "Perbarui ke v0.2.0"
    git push
-   ```
-
-5. Beri tanda versi supaya mudah kembali:
-
-   ```powershell
    git tag v0.2.0
    git push origin v0.2.0
    ```
+
+   Belum pernah push sama sekali? Kerjakan bagian A dan B, bukan langkah 6.
 
 ## D. Jika ada masalah
 

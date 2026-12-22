@@ -33,6 +33,7 @@ class Quiz(Base):
     essay_count: Mapped[int]
     status: Mapped[str] = mapped_column(String(20), default=ProcessStatus.PROCESSING)
     note: Mapped[str | None] = mapped_column(String(300))  # alasan gagal atau catatan hasil
+    ai_model: Mapped[str | None] = mapped_column(String(80))  # kosong untuk paket sebelum v0.2.0
     created_at: Mapped[datetime] = mapped_column(default=utcnow)
 
     school_class: Mapped[SchoolClass] = relationship()

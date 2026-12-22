@@ -13,6 +13,7 @@ from typing import Any
 
 from app.modules.ai.base import AIClient, AIHealth, ChatMessage
 
+FAKE_CHAT_ID = "ai-tiruan"
 DIMENSIONS = 2048
 STOPWORDS = {
     "yang",
@@ -71,6 +72,7 @@ def _keywords(text: str) -> list[str]:
 
 class FakeAIClient(AIClient):
     embedding_id = "fake-kata-kunci"
+    chat_id = FAKE_CHAT_ID
 
     def embed(self, texts: list[str]) -> list[list[float]]:
         return [self._embed_one(text) for text in texts]

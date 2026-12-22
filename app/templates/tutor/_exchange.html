@@ -1,0 +1,17 @@
+{% set body, closing = (item.answer | pisah_pancingan) if item.is_answered else (item.answer, "") %}
+<article class="exchange">
+  <h2>{{ item.question }}</h2>
+  <div class="answer preline">{{ body }}</div>
+  {% if closing %}<p class="closing">{{ "Giliranmu: " if is_student }}{{ closing }}</p>{% endif %}
+  {% if item.excerpts %}
+  <div class="sources">
+    <span class="small muted">Dibaca dari</span>
+    {% for excerpt in item.excerpts %}<button class="source" type="button" aria-pressed="false" data-title="{{ excerpt.title }}" data-text="{{ excerpt.text }}">{{ excerpt.location }}</button>{% endfor %}
+  </div>
+  {% elif item.sources %}<p class="small muted">Dibaca dari {{ item.sources | join(", ") }}</p>
+  {% endif %}
+  {% if is_student and not item.is_answered %}
+  <div>{% if item.id in forwarded_ids %}<span class="state ok">Sudah dikirim ke guru. Jawabannya muncul di Beranda.</span>
+    {% else %}<button class="button" type="button" data-forward="{{ item.id }}">Tanyakan ke guru</button>{% endif %}</div>
+  {% endif %}
+</article>

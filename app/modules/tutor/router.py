@@ -3,15 +3,17 @@ from typing import Annotated, Any
 from fastapi import APIRouter, Depends, Form, Request
 from fastapi.responses import Response
 
-from app.core.web import render
+from app.core.web import render, templates
 from app.modules.academics import service as academics
 from app.modules.ai.factory import AI
-from app.modules.auth.dependencies import DbSession, LearnerUser, StudentUser, verify_csrf
+from app.modules.auth.dependencies import CurrentUser, DbSession, LearnerUser, StudentUser, verify_csrf
 from app.modules.inbox import service as inbox
 from app.modules.tutor import service
-from app.modules.tutor.models import TutorMode
+from app.modules.tutor.answers import split_closing_question
+from app.modules.tutor.models import TutorExchange, TutorMode
 from app.modules.users.models import Role
 
+templates.env.filters["pisah_pancingan"] = split_closing_question
 router = APIRouter(prefix="/tutor", dependencies=[Depends(verify_csrf)])
 
 
@@ -47,6 +49,7 @@ def ask(
         "answer": exchange.answer,
         "sources": exchange.sources,
         "can_forward": not exchange.is_answered and current.user.role == Role.STUDENT,
+        "html": _render_exchange(exchange, current),
     }
 
 
@@ -54,3 +57,9 @@ def ask(
 def forward_to_teacher(db: DbSession, current: StudentUser, exchange_id: int) -> dict[str, str]:
     exchange = service.get_exchange(db, current.user, exchange_id)
     return {"message": inbox.forward(db, current.user, exchange)}
+
+
+def _render_exchange(exchange: TutorExchange, current: CurrentUser) -> str:
+    """Tampilan satu tanya jawab, sama persis dengan yang dipakai saat halaman dibuka."""
+    template = templates.get_template("tutor/_exchange.html")
+    return template.render(item=exchange, is_student=current.user.role == Role.STUDENT, forwarded_ids=set())

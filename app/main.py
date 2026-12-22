@@ -13,6 +13,8 @@ from app.core.database import SessionLocal, create_tables
 from app.core.errors import AppError, LoginRequiredError, PasswordChangeRequiredError
 from app.core.web import redirect, render
 from app.modules.academics.router import router as academics_router
+from app.modules.ai.factory import get_ai_client
+from app.modules.ai.startup import warm_up_in_background
 from app.modules.auth.router import router as auth_router
 from app.modules.home.router import router as home_router
 from app.modules.inbox.router import router as inbox_router
@@ -51,6 +53,7 @@ async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
     with SessionLocal() as db:
         fail_interrupted_materials(db)
         fail_interrupted_quizzes(db)
+    warm_up_in_background(get_ai_client())
     yield
 
 

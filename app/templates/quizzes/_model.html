@@ -1,0 +1,4 @@
+{# Asal soal, supaya hasil uji coba tidak tertukar dengan hasil AI sungguhan. #}
+{% if quiz.ai_model == "ai-tiruan" %}<span class="state warn">Dibuat AI tiruan, jangan dibagikan</span>
+{% elif quiz.ai_model %}<span class="small muted">Dibuat {{ quiz.ai_model }}</span>
+{% elif quiz.status == "siap" %}<span class="small muted">Paket lama, model pembuatnya tidak tercatat</span>{% endif %}

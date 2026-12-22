@@ -1,0 +1,29 @@
+{% set menus = {
+  "admin": [("/", "Ringkasan"), ("/admin/pengguna", "Pengguna"), ("/admin/akademik", "Kelas dan pengajaran")],
+  "guru": [("/", "Beranda"), ("/guru/modul", "Modul"), ("/guru/soal", "Soal"), ("/guru/pertanyaan", "Pertanyaan siswa"), ("/tutor", "Coba tutor")],
+  "siswa": [("/", "Beranda"), ("/tutor", "Tutor")],
+} %}
+<header class="top">
+  <a class="brand" href="/"><img src="/static/img/lentera.svg" width="36" height="36" alt="">
+    <div><strong>{{ settings.assistant_name }}</strong><span>{{ settings.school_name }}</span></div></a>
+  {% if current %}
+  <nav class="menu" aria-label="Menu utama">
+    {% for url, label in menus[current.user.role] %}
+    {% set path = request.url.path %}
+    <a href="{{ url }}" {% if path == url or (url != "/" and path.startswith(url)) %}aria-current="page"{% endif %}>{{ label }}</a>
+    {% endfor %}
+  </nav>
+  <details class="account">
+    <summary>{{ current.user.full_name.split()[0] }}</summary>
+    <div class="account-menu">
+      <p><strong>{{ current.user.full_name }}</strong><br><span class="small muted">{{ current.user.role | capitalize }}</span></p>
+      <a href="/akun/password">Ganti password</a>
+      <button type="button" data-toggle-theme>Ganti terang atau gelap</button>
+      <form method="post" action="/logout"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><button>Keluar</button></form>
+    </div>
+  </details>
+  {% endif %}
+</header>
+{% if current and current.user.role != "siswa" and settings.ai_provider == "fake" %}
+<p class="trial">Mode uji coba: AI tiruan sedang aktif. Jawaban dan soal belum dibuat oleh AI sungguhan.</p>
+{% endif %}

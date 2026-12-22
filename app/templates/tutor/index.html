@@ -1,47 +1,51 @@
 {% extends "base.html" %}
 {% from "macros.html" import csrf %}
-{% block title %}Tutor AI{% endblock %}
-{% block content %}
-<div class="page-head">
-  <div><h1>Tutor AI</h1><p class="muted">{{ "Mode bimbing: dituntun selangkah demi selangkah" if is_student else "Coba tutor seperti yang dilihat siswa" }}</p></div>
-  {% if scope %}
-  <form class="row" method="get">
-    <label class="visually-hidden" for="mapel">Mapel</label>
-    <select id="mapel" name="mapel" style="width: auto">{% for item in scopes %}<option value="{{ item.key }}" {{ "selected" if item.key == scope.key }}>{{ item.label }}</option>{% endfor %}</select>
-    <button class="button">Pilih mapel</button>
-  </form>
-  {% endif %}
-</div>
+{% block title %}Tutor{% endblock %}
+{% block body_class %}{{ "reader-page" if scope }}{% endblock %}
+{% block main %}
 {% if scope %}
-<div class="chat" id="chat" aria-live="polite">
-  {% for item in exchanges %}
-  <div class="bubble mine">{{ item.question }}</div>
-  <div class="bubble tutor">{{ item.answer }}</div>
-  {% if item.sources or (is_student and not item.is_answered) %}
-  <div class="bubble-meta">
-    {% for source in item.sources %}<span class="badge">{{ source }}</span>{% endfor %}
-    {% if is_student and not item.is_answered %}
-      {% if item.id in forwarded_ids %}<span class="badge ok">Sudah diteruskan ke guru</span>
-      {% else %}<button class="button" type="button" data-forward="{{ item.id }}">Teruskan ke guru</button>{% endif %}
-    {% endif %}
-  </div>
-  {% endif %}
-  {% else %}
-  <div class="card" id="empty"><h2>Tanyakan apa saja tentang {{ scope.label }}</h2><p class="muted">Jawaban diambil dari modul sekolahmu. Tutor bisa keliru, jadi cocokkan lagi dengan modulnya.</p></div>
-  {% endfor %}
-</div>
-<form class="composer" id="composer">
-  {{ csrf(csrf_token) }}<input type="hidden" name="scope_key" value="{{ scope.key }}">
-  <label class="visually-hidden" for="question">Pertanyaan</label>
-  <textarea id="question" name="question" rows="2" maxlength="1000" placeholder="Tulis pertanyaanmu…" required></textarea>
-  <button class="button primary">Kirim</button>
-  {% if not is_student %}
-  <div class="row small"><label class="check"><input type="radio" name="mode" value="bimbing" checked>Mode bimbing</label>
-    <label class="check"><input type="radio" name="mode" value="langsung">Jawab langsung</label></div>
-  {% endif %}
-</form>
+{% set cover = cover_for(scope.subject_id) %}
+<main class="reader">
+  <section class="talk" aria-label="Percakapan">
+    <div class="talk-head">
+      <h1 class="visually-hidden">Tutor {{ scope.label }}</h1>
+      <form method="get">
+        <label class="visually-hidden" for="mapel">Buku yang dibuka</label>
+        <select id="mapel" name="mapel" data-auto-submit>{% for item in scopes %}<option value="{{ item.key }}" {{ "selected" if item.key == scope.key }}>{{ item.label }}</option>{% endfor %}</select>
+        <noscript><button class="button">Buka</button></noscript>
+      </form>
+      {% if not is_student %}<span class="small muted">Anda melihat tutor seperti yang dilihat siswa</span>{% endif %}
+    </div>
+    {% include "_messages.html" %}
+    <div class="chat" id="chat" tabindex="0" aria-label="Tanya jawab" aria-live="polite">
+      {% for item in exchanges %}{% include "tutor/_exchange.html" %}{% else %}
+      <div class="exchange" id="empty"><h2>Bagian mana yang belum kamu mengerti?</h2>
+        <p class="answer">Tanyakan dengan bahasamu sendiri. {{ settings.assistant_name }} hanya menjawab dari modul {{ scope.label }}, dan akan bilang kalau jawabannya tidak ada.</p>
+        <p class="small muted">Jawaban bisa keliru. Cocokkan dengan halaman modulnya.</p></div>
+      {% endfor %}
+    </div>
+    <form class="composer" id="composer">
+      {{ csrf(csrf_token) }}<input type="hidden" name="scope_key" value="{{ scope.key }}">
+      <label class="visually-hidden" for="question">Jawaban atau pertanyaan</label>
+      <textarea id="question" name="question" rows="1" maxlength="1000" placeholder="Tulis jawaban atau pertanyaan" required></textarea>
+      <button class="button primary">Kirim</button>
+      {% if not is_student %}
+      <div class="modes"><label class="check"><input type="radio" name="mode" value="bimbing" checked>Mode bimbing</label>
+        <label class="check"><input type="radio" name="mode" value="langsung">Jawab langsung</label></div>
+      {% endif %}
+    </form>
+  </section>
+  <aside class="module motif-{{ cover.motif }}" id="module" style="--brand: {{ cover.color }}" aria-label="Halaman modul">
+    <div class="module-page" tabindex="-1">
+      <button class="button" type="button" data-close-module>Kembali ke jawaban</button>
+      <p class="small muted" data-module-title>Modul {{ scope.label }}</p>
+      <h2 data-module-location>Halaman modul terbuka di sini</h2>
+      <p class="book-text preline" data-module-text>Setelah {{ settings.assistant_name }} menjawab, bagian modul yang dibacanya muncul di sini supaya bisa kamu cocokkan.</p>
+    </div>
+  </aside>
+</main>
 {% else %}
-<section class="card"><p>Belum ada mapel yang bisa dipakai. Hubungi admin sekolah.</p></section>
+<main class="content"><section class="sheet narrow"><h1>Belum ada buku</h1><p>Belum ada mapel yang bisa dipakai. Hubungi admin sekolah.</p></section></main>
 {% endif %}
 {% endblock %}
-{% block scripts %}{% if scope %}<script src="/static/js/tutor.js"></script>{% endif %}{% endblock %}
+{% block scripts %}{% if scope %}<script src="/static/js/tutor.js?v={{ app_version }}"></script>{% endif %}{% endblock %}

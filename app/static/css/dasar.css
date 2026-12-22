@@ -1,0 +1,99 @@
+/* Huruf, warna, dan elemen dasar. Ubah tampilan umum dari file ini. */
+@font-face {
+  font-family: "Plus Jakarta Sans";
+  src: url("../fonts/plus-jakarta-sans-latin-wght-normal.woff2") format("woff2");
+  font-weight: 200 800;
+  font-display: swap;
+}
+/* Khusus isi modul dan jawaban guru: terasa seperti halaman buku. */
+@font-face {
+  font-family: "Literata";
+  src: url("../fonts/literata-latin-wght-normal.woff2") format("woff2");
+  font-weight: 200 900;
+  font-display: swap;
+}
+
+/* --brand diisi base.html dari AIBOX_BRAND_COLOR. Kuning lentera hanya untuk aksi utama. */
+:root {
+  --deep: color-mix(in srgb, var(--brand) 48%, #000);
+  --iron: color-mix(in srgb, var(--brand) 26%, #000);
+  --cloth-1: color-mix(in srgb, var(--brand) 64%, #000);
+  --cloth-2: color-mix(in srgb, var(--brand) 69%, #000);
+  --cloth-3: color-mix(in srgb, var(--brand) 95%, #000);
+  --cloth-4: color-mix(in srgb, var(--brand) 88%, #fff);
+  --cloth-5: color-mix(in srgb, var(--brand) 86%, #000);
+  --on-deep: color-mix(in srgb, var(--brand) 22%, #fff);
+  --lamp: #ffc22e;
+  --lamp-hover: #ffd15e;
+  --ink: #12241c;
+
+  --bg: color-mix(in srgb, var(--brand) 9%, #f7f9f8);
+  --surface: #ffffff;
+  --paper: #fbfdfb;
+  --line: color-mix(in srgb, var(--brand) 20%, #e4e9e6);
+  --field: #6b7f73;
+  --text: #12241c;
+  --muted: #475a4f;
+  --brand-ink: color-mix(in srgb, var(--brand) 88%, #000);
+  --lamp-soft: #fff0b8;
+  --lamp-soft-text: #12241c;
+  --ok: #0b5136;
+  --warn: #83380f;
+  --danger: #a32318;
+  --danger-soft: #fde7e3;
+  color-scheme: light;
+}
+:root[data-theme="dark"] {
+  --bg: color-mix(in srgb, var(--brand) 14%, #0a0f0d);
+  --surface: color-mix(in srgb, var(--brand) 16%, #141b18);
+  --paper: color-mix(in srgb, var(--brand) 12%, #1a211e);
+  --line: color-mix(in srgb, var(--brand) 26%, #2a332f);
+  --field: #8ba096;
+  --text: #ecf3ef;
+  --muted: #b1c3b9;
+  --brand-ink: color-mix(in srgb, var(--brand) 38%, #fff);
+  --lamp-soft: #4a3a0c;
+  --lamp-soft-text: #ffeebb;
+  --ok: #8fe0b6;
+  --warn: #ffbd8a;
+  --danger: #ffaba0;
+  --danger-soft: #48201b;
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  font-family: "Plus Jakarta Sans", system-ui, sans-serif;
+  font-size: 16px;
+  line-height: 1.6;
+  background: var(--bg);
+  color: var(--text);
+}
+h1, h2, h3 { margin: 0; font-weight: 800; text-wrap: balance; overflow-wrap: anywhere; }
+h1 { font-size: 30px; line-height: 1.2; letter-spacing: -0.025em; }
+h2 { font-size: 21px; line-height: 1.3; letter-spacing: -0.01em; }
+h3 { font-size: 17px; line-height: 1.4; }
+p, ul, ol { margin: 0; }
+a { color: var(--brand-ink); text-underline-offset: 3px; }
+:focus-visible { outline: 3px solid var(--text); outline-offset: 3px; }
+.top :focus-visible { outline-color: var(--lamp); }
+
+.muted { color: var(--muted); }
+.small { font-size: 14px; line-height: 1.5; }
+.book-text { font-family: "Literata", Georgia, serif; font-size: 18px; line-height: 1.75; }
+.preline { white-space: pre-line; overflow-wrap: anywhere; }
+.ok { color: var(--ok); }
+.warn { color: var(--warn); }
+.danger { color: var(--danger); }
+.visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+
+.motif-ombak { background-image: url("../img/motif-ombak.svg"); }
+.motif-gigi { background-image: url("../img/motif-gigi.svg"); }
+.motif-kembang { background-image: url("../img/motif-kembang.svg"); }
+.motif-wajik { background-image: url("../img/motif-wajik.svg"); }
+
+@media (max-width: 720px) {
+  h1 { font-size: 25px; }
+  .book-text { font-size: 17px; }
+}

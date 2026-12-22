@@ -1,43 +1,44 @@
 {% extends "base.html" %}
-{% from "macros.html" import csrf %}
+{% from "macros.html" import csrf, book_name %}
 {% block title %}Kelas dan pengajaran{% endblock %}
 {% block content %}
 <h1>Kelas dan pengajaran</h1>
-<div class="grid" style="grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr))">
-  <section class="card">
+<div class="halves">
+  <section class="sheet">
     <h2>Kelas</h2>
-    <div class="row">{% for item in classes %}<span class="badge">{{ item.name }} · {{ student_counts.get(item.id, 0) }} siswa</span>{% else %}<span class="muted">Belum ada kelas.</span>{% endfor %}</div>
-    <form class="form" method="post" action="/admin/akademik/kelas">{{ csrf(csrf_token) }}
-      <div class="pair">
-        <label class="field"><span>Nama kelas</span><input name="name" placeholder="8B" maxlength="20" required></label>
-        <label class="field"><span>Tingkat</span><input name="grade" type="number" min="1" max="12" placeholder="8" required></label>
-      </div>
+    {% if classes %}
+    <table><thead><tr><th>Nama</th><th>Tingkat</th><th>Siswa</th></tr></thead>
+      <tbody>{% for item in classes %}<tr><th scope="row">{{ item.name }}</th><td>{{ item.grade }}</td><td>{{ student_counts.get(item.id, 0) }}</td></tr>{% endfor %}</tbody></table>
+    {% else %}<p class="muted">Belum ada kelas.</p>{% endif %}
+    <form class="inline-form" method="post" action="/admin/akademik/kelas">{{ csrf(csrf_token) }}
+      <label class="field" style="flex-basis: 100px"><span>Nama kelas</span><input name="name" placeholder="8B" maxlength="20" required></label>
+      <label class="field" style="flex-basis: 80px"><span>Tingkat</span><input name="grade" type="number" min="1" max="12" placeholder="8" required></label>
       <button class="button">Tambah kelas</button></form>
   </section>
-  <section class="card">
+  <section class="sheet">
     <h2>Mapel</h2>
-    <div class="row">{% for item in subjects %}<span class="badge">{{ item.name }}</span>{% else %}<span class="muted">Belum ada mapel.</span>{% endfor %}</div>
-    <form class="form" method="post" action="/admin/akademik/mapel">{{ csrf(csrf_token) }}
+    <div class="row" style="column-gap: 28px">{% for item in subjects %}{{ book_name(item.id, item.name) }}{% else %}<span class="muted">Belum ada mapel.</span>{% endfor %}</div>
+    <form class="inline-form" method="post" action="/admin/akademik/mapel">{{ csrf(csrf_token) }}
       <label class="field"><span>Nama mapel</span><input name="name" placeholder="IPA" maxlength="60" required></label>
       <button class="button">Tambah mapel</button></form>
   </section>
 </div>
-<section class="card">
-  <div><h2>Pengajaran</h2><p class="small muted">Guru hanya bisa mengelola mapel dan kelas yang tercatat di sini.</p></div>
+<section class="sheet">
+  <div><h2>Pengajaran</h2><p class="muted">Guru hanya bisa mengelola mapel dan kelas yang tercatat di sini.</p></div>
   {% if teachers and classes and subjects %}
-  <form class="row" method="post" action="/admin/akademik/pengajaran">{{ csrf(csrf_token) }}
+  <form class="inline-form" method="post" action="/admin/akademik/pengajaran">{{ csrf(csrf_token) }}
     <label class="field"><span>Guru</span><select name="teacher_id">{% for item in teachers %}<option value="{{ item.id }}">{{ item.full_name }}</option>{% endfor %}</select></label>
     <label class="field"><span>Mapel</span><select name="subject_id">{% for item in subjects %}<option value="{{ item.id }}">{{ item.name }}</option>{% endfor %}</select></label>
     <label class="field"><span>Kelas</span><select name="class_id">{% for item in classes %}<option value="{{ item.id }}">{{ item.name }}</option>{% endfor %}</select></label>
-    <button class="button primary" style="align-self: end">Tambah</button></form>
-  {% else %}<p class="muted">Lengkapi dulu kelas, mapel, dan akun guru.</p>{% endif %}
+    <button class="button primary">Tambah pengajaran</button></form>
+  {% else %}<p class="muted">Isi dulu kelas, mapel, dan akun guru.</p>{% endif %}
   {% if teachings %}
   <div class="table-wrap"><table>
-    <thead><tr><th>Mapel</th><th>Kelas</th><th>Guru</th><th></th></tr></thead>
+    <thead><tr><th>Mapel</th><th>Kelas</th><th>Guru</th><th><span class="visually-hidden">Tindakan</span></th></tr></thead>
     <tbody>{% for item in teachings %}
-      <tr><th scope="row">{{ item.subject.name }}</th><td>{{ item.school_class.name }}</td><td>{{ item.teacher.full_name }}</td>
+      <tr><th scope="row">{{ book_name(item.subject_id, item.subject.name) }}</th><td>{{ item.school_class.name }}</td><td>{{ item.teacher.full_name }}</td>
         <td><form method="post" action="/admin/akademik/pengajaran/{{ item.id }}/hapus">{{ csrf(csrf_token) }}
-          <button class="button danger" data-confirm="Hapus pengajaran {{ item.subject.name }} {{ item.school_class.name }}?">Hapus</button></form></td></tr>
+          <button class="button quiet danger" data-confirm="Hapus pengajaran {{ item.subject.name }} {{ item.school_class.name }}?">Hapus</button></form></td></tr>
     {% endfor %}</tbody>
   </table></div>
   {% endif %}

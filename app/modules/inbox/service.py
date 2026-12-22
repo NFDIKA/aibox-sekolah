@@ -9,7 +9,7 @@ from app.modules.academics.models import Teaching
 from app.modules.academics.service import get_student_class
 from app.modules.inbox.models import ForwardedQuestion
 from app.modules.materials.models import Material
-from app.modules.materials.service import add_teacher_answer
+from app.modules.materials.service import add_teacher_answer, delete_material, update_teacher_answer
 from app.modules.tutor.models import TutorExchange
 from app.modules.users.models import User
 
@@ -74,21 +74,56 @@ def list_answered(db: Session, teacher: User) -> list[ForwardedQuestion]:
     return list(db.scalars(query))
 
 
-def answer(db: Session, teacher: User, question_id: int, text: str, add_to_knowledge: bool) -> Material | None:
-    """Menyimpan jawaban. Mengembalikan materi baru bila jawabannya dipakai tutor."""
+def answer(db: Session, teacher: User, question_id: int, text: str, share: bool) -> Material | None:
+    """Menyimpan jawaban. Mengembalikan materi yang perlu diindeks bila jawabannya dipakai tutor."""
+    item = _get(db, teacher, question_id)
+    if item.answered_at is not None:
+        raise AppError("Pertanyaan ini sudah dijawab. Pakai Koreksi jawaban untuk mengubahnya.")
+    item.answer, item.answered_by, item.answered_at = _clean(text), teacher.id, utcnow()
+    return _sync_knowledge(db, teacher, item, share)
+
+
+def correct(db: Session, teacher: User, question_id: int, text: str, share: bool) -> Material | None:
+    """Mengganti jawaban yang sudah terkirim, termasuk salinannya di pengetahuan tutor."""
+    item = _get(db, teacher, question_id)
+    if item.answered_at is None:
+        raise AppError("Pertanyaan ini belum dijawab.")
+    text = _clean(text)
+    if text != item.answer:
+        item.answer, item.answered_by, item.corrected_at = text, teacher.id, utcnow()
+    return _sync_knowledge(db, teacher, item, share)
+
+
+def _sync_knowledge(db: Session, teacher: User, item: ForwardedQuestion, share: bool) -> Material | None:
+    material = db.get(Material, item.material_id) if item.material_id else None
+    if not share:
+        item.material_id = None
+        db.commit()
+        if material is not None:
+            delete_material(db, material)
+        return None
+    if material is None:
+        grade = item.school_class.grade
+        material = add_teacher_answer(db, teacher, item.subject_id, grade, item.question, item.answer)
+        item.material_id = material.id
+        db.commit()
+    else:
+        update_teacher_answer(db, material, item.question, item.answer)
+    return material
+
+
+def _get(db: Session, teacher: User, question_id: int) -> ForwardedQuestion:
     item = db.scalar(_for_teacher(teacher).where(ForwardedQuestion.id == question_id))
     if item is None:
         raise NotFoundError("Pertanyaan tidak ditemukan.")
-    if item.answered_at is not None:
-        raise AppError("Pertanyaan ini sudah dijawab.")
+    return item
+
+
+def _clean(text: str) -> str:
     text = text.strip()
     if not text:
         raise AppError("Jawaban wajib diisi.")
-    item.answer, item.answered_by, item.answered_at = text, teacher.id, utcnow()
-    db.commit()
-    if not add_to_knowledge:
-        return None
-    return add_teacher_answer(db, teacher, item.subject_id, item.school_class.grade, item.question, text)
+    return text
 
 
 def _for_teacher(teacher: User):

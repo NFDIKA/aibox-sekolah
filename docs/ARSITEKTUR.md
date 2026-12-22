@@ -8,14 +8,14 @@ jadi tampilan tetap utuh saat offline.
 ```
 app/
   main.py              merakit semua modul
-  core/                dipakai bersama: pengaturan, database, keamanan, error, render halaman
+  core/                dipakai bersama: pengaturan, database, migrasi, keamanan, error, render halaman
   modules/
     auth/              login, sesi, CSRF, penjaga peran
     users/             CRUD pengguna, impor Excel
     academics/         kelas, mapel, pengajaran, cakupan belajar
     ai/                kontrak AI, Ollama, dan AI tiruan
     materials/         baca file, potong teks, indeks, pencarian
-    tutor/             instruksi AI dan alur tanya jawab
+    tutor/             instruksi AI, perapian jawaban, dan alur tanya jawab
     inbox/             pertanyaan yang diteruskan ke guru
     quizzes/           pembuat soal dan ekspor Word
     home/              beranda setiap peran
@@ -54,7 +54,10 @@ Siswa hanya melihat mapel yang diajarkan di kelas aktifnya. Pemeriksaannya ada d
 | Tidak bisa login | `auth/service.py` |
 | Modul berstatus Gagal | Pesan di halaman Modul, lalu `materials/extractor.py` |
 | Tutor bilang tidak ada, padahal ada | `scripts/uji_modul.py`, lalu `AIBOX_MIN_SIMILARITY` |
-| Gaya jawaban kurang pas | `tutor/prompts.py` |
+| Gaya jawaban kurang pas | `tutor/prompts.py`, lalu `tutor/answers.py` |
+| Warna, huruf, atau jarak | `static/css/dasar.css` dan `komponen.css` |
+| Susunan satu halaman | `static/css/halaman.css` dan templatenya |
+| Pertanyaan pertama lambat | `ai/startup.py` dan `AIBOX_AI_KEEP_ALIVE` |
 | Soal kurang bagus | Instruksi di `quizzes/generator.py` |
 | AI mati atau lambat | Halaman Ringkasan admin, lalu `ai/ollama.py` |
 
@@ -65,5 +68,10 @@ Kesalahan yang tidak terduga dicatat lengkap di jendela PowerShell tempat `run.p
 1. Buat `app/modules/nama_modul/` berisi `models.py`, `service.py`, dan `router.py`.
 2. Daftarkan model di `app/modules/registry.py` dan router di `app/main.py`.
 3. Tambah menu di `templates/base.html`, templatenya di `templates/nama_modul/`, dan tesnya di `tests/`.
+
+## Mengubah struktur tabel
+
+Ubah modelnya, lalu tambahkan satu langkah di akhir `MIGRATIONS` dalam `core/migrations.py`. Tanpa langkah itu, sekolah
+yang sudah punya data akan mengalami error. Langkah yang sudah pernah dirilis tidak boleh diubah.
 
 Mengganti penyedia AI cukup membuat kelas turunan `AIClient` lalu memilihnya di `ai/factory.py`.

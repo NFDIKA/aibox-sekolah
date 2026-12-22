@@ -12,8 +12,9 @@ from app.core.errors import AppError, NotFoundError
 from app.modules.academics.service import LearningScope
 from app.modules.ai.base import AIClient
 from app.modules.materials.retrieval import SearchHit, search
+from app.modules.tutor.answers import interpret
 from app.modules.tutor.models import TutorExchange, TutorMode
-from app.modules.tutor.prompts import NOT_FOUND_MARKER, build_messages
+from app.modules.tutor.prompts import build_messages
 from app.modules.users.models import Role, User
 
 MAX_QUESTION_CHARS = 1000
@@ -49,6 +50,7 @@ def ask(db: Session, ai: AIClient, user: User, scope: LearningScope, question: s
         answer=answer or NOT_FOUND_ANSWER,
         is_answered=answer is not None,
         sources=_source_labels(hits) if answer else [],
+        excerpts=_excerpts(hits) if answer else [],
     )
     db.add(exchange)
     db.commit()
@@ -68,6 +70,18 @@ def list_exchanges(db: Session, user: User, scope: LearningScope) -> list[TutorE
         .limit(VISIBLE_EXCHANGES)
     )
     return list(db.scalars(query))[::-1]
+
+
+def last_answered(db: Session, user: User, scopes: list[LearningScope]) -> TutorExchange | None:
+    """Tanya jawab terakhir yang masih termasuk mapel aktif siswa."""
+    keys = {(scope.subject_id, scope.grade) for scope in scopes}
+    query = (
+        select(TutorExchange)
+        .where(TutorExchange.user_id == user.id, TutorExchange.is_answered)
+        .order_by(TutorExchange.id.desc())
+        .limit(VISIBLE_EXCHANGES)
+    )
+    return next((item for item in db.scalars(query) if (item.subject_id, item.grade) in keys), None)
 
 
 def get_exchange(db: Session, user: User, exchange_id: int) -> TutorExchange:
@@ -122,8 +136,18 @@ def _generate_answer(
         hits=hits,
         history=history,
     )
-    answer = ai.chat(messages)
-    return None if not answer or NOT_FOUND_MARKER in answer else answer
+    return interpret(ai.chat(messages), settings.assistant_name)
+
+
+def _excerpts(hits: list[SearchHit]) -> list[dict[str, str]]:
+    """Satu kutipan per bagian modul. Potongan dari bagian yang sama digabung."""
+    grouped: dict[tuple[str, str], list[str]] = {}
+    for hit in hits:
+        grouped.setdefault((hit.title, hit.location), []).append(hit.content)
+    return [
+        {"title": title, "location": location, "text": "\n\n".join(texts)}
+        for (title, location), texts in grouped.items()
+    ]
 
 
 def _source_labels(hits: list[SearchHit]) -> list[str]:

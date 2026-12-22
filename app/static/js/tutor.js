@@ -1,23 +1,21 @@
-// Percakapan tutor. Semua teks dipasang lewat textContent agar tidak dibaca sebagai HTML.
+// Percakapan tutor dan halaman modul di sebelahnya.
+// Tanya jawab dirender server (tutor/_exchange.html) sehingga tulisan pengguna sudah aman dari HTML.
 const chat = document.querySelector("#chat");
 const form = document.querySelector("#composer");
 const questionField = form.elements.question;
 const sendButton = form.querySelector("button");
 const csrfToken = form.elements.csrf_token.value;
+const modulePanel = document.querySelector("#module");
+const modulePage = modulePanel.querySelector(".module-page");
 
-function createElement(tag, className, text) {
-  const element = document.createElement(tag);
-  element.className = className;
-  element.textContent = text;
-  return element;
-}
+const PAGE_PARTS = ["title", "location", "text"];
+const findPart = (part) => modulePanel.querySelector(`[data-module-${part}]`);
+const emptyPage = readModulePage();
 
-function addBubble(text, owner) {
-  const bubble = createElement("div", `bubble ${owner}`, text);
-  chat.append(bubble);
-  bubble.scrollIntoView({ block: "end" });
-  return bubble;
-}
+const SLOW_ANSWER_MS = 12000;
+const hasKeyboard = window.matchMedia("(pointer: fine)");
+const isNarrow = window.matchMedia("(max-width: 860px)");
+let openedFrom = null;
 
 async function post(url, body) {
   let response;
@@ -31,18 +29,37 @@ async function post(url, body) {
   return data;
 }
 
-function addDetails(bubble, reply) {
-  if (!reply.sources.length && !reply.can_forward) return;
-  const meta = createElement("div", "bubble-meta", "");
-  for (const source of reply.sources) meta.append(createElement("span", "badge", source));
-  if (reply.can_forward) {
-    const button = createElement("button", "button", "Teruskan ke guru");
-    button.type = "button";
-    button.dataset.forward = reply.id;
-    meta.append(button);
-  }
-  bubble.after(meta);
-  meta.scrollIntoView({ block: "end" });
+// --- Percakapan ---
+
+function createElement(tag, className, text) {
+  const element = document.createElement(tag);
+  element.className = className;
+  element.textContent = text;
+  return element;
+}
+
+function addPendingExchange(question) {
+  const exchange = createElement("article", "exchange", "");
+  const status = createElement("p", "reading", "Sedang membaca modul…");
+  exchange.append(createElement("h2", "", question), status);
+  chat.append(exchange);
+  showFromStart(exchange);
+  return { exchange, status };
+}
+
+function showFromStart(exchange) {
+  chat.scrollTop += exchange.getBoundingClientRect().top - chat.getBoundingClientRect().top;
+}
+
+function replaceExchange(pending, html) {
+  const template = document.createElement("template");
+  template.innerHTML = html.trim();
+  const exchange = template.content.firstElementChild;
+  pending.replaceWith(exchange);
+  showFromStart(exchange);
+  const source = exchange.querySelector(".source");
+  if (source) showSource(source);
+  else setModulePage(emptyPage); // jangan menampilkan kutipan milik pertanyaan sebelumnya
 }
 
 form.addEventListener("submit", async (event) => {
@@ -51,20 +68,25 @@ form.addEventListener("submit", async (event) => {
   if (!question || sendButton.disabled) return;
   const body = new FormData(form);
   document.querySelector("#empty")?.remove();
-  addBubble(question, "mine");
-  const waiting = addBubble("Sedang membaca modul…", "tutor");
+  const { exchange, status } = addPendingExchange(question);
+  const slowNotice = setTimeout(() => {
+    status.textContent = "Masih menyusun jawaban, sebentar lagi…";
+  }, SLOW_ANSWER_MS);
   questionField.value = "";
   sendButton.disabled = true;
   try {
     const reply = await post("/tutor/tanya", body);
-    waiting.textContent = reply.answer;
-    addDetails(waiting, reply);
+    replaceExchange(exchange, reply.html);
   } catch (error) {
-    waiting.textContent = error.message;
-    questionField.value = question;
+    status.className = "danger";
+    status.setAttribute("role", "alert");
+    status.textContent = error.message;
+    questionField.value ||= question;
   } finally {
+    clearTimeout(slowNotice);
     sendButton.disabled = false;
-    questionField.focus();
+    // Di HP, fokus otomatis memunculkan keyboard yang menutupi jawaban.
+    if (hasKeyboard.matches) questionField.focus();
   }
 });
 
@@ -75,19 +97,67 @@ questionField.addEventListener("keydown", (event) => {
   }
 });
 
-chat.addEventListener("click", async (event) => {
-  const button = event.target.closest("[data-forward]");
-  if (!button) return;
+async function forwardQuestion(button) {
   button.disabled = true;
   const body = new FormData();
   body.append("csrf_token", csrfToken);
   try {
     const result = await post(`/tutor/${button.dataset.forward}/teruskan`, body);
-    button.replaceWith(createElement("span", "badge ok", result.message));
+    const message = createElement("span", "state ok", result.message);
+    message.setAttribute("role", "status");
+    button.replaceWith(message);
   } catch (error) {
     button.disabled = false;
     button.textContent = `${error.message} Coba lagi`;
   }
+}
+
+chat.addEventListener("click", (event) => {
+  const forward = event.target.closest("[data-forward]");
+  if (forward) forwardQuestion(forward);
+  const source = event.target.closest(".source");
+  if (source) {
+    showSource(source);
+    if (isNarrow.matches) openModule(source);
+  }
 });
 
-chat.lastElementChild?.scrollIntoView({ block: "end" });
+// --- Halaman modul ---
+
+function readModulePage() {
+  return Object.fromEntries(PAGE_PARTS.map((part) => [part, findPart(part).textContent]));
+}
+
+function setModulePage(content) {
+  for (const part of PAGE_PARTS) findPart(part).textContent = content[part];
+  modulePage.scrollTop = 0;
+}
+
+function showSource(source) {
+  chat.querySelector('.source[aria-pressed="true"]')?.setAttribute("aria-pressed", "false");
+  source.setAttribute("aria-pressed", "true");
+  setModulePage({ title: source.dataset.title, location: source.textContent, text: source.dataset.text });
+}
+
+// Di layar sempit, halaman modul menutupi percakapan sampai ditutup.
+function openModule(source) {
+  openedFrom = source;
+  modulePanel.classList.add("open");
+  modulePage.focus();
+}
+
+function closeModule() {
+  if (!modulePanel.classList.contains("open")) return;
+  modulePanel.classList.remove("open");
+  openedFrom?.focus();
+}
+
+modulePanel.querySelector("[data-close-module]").addEventListener("click", closeModule);
+document.addEventListener("keydown", (event) => {
+  if (event.key === "Escape") closeModule();
+});
+
+const lastExchange = chat.querySelector(".exchange:last-child");
+showFromStart(lastExchange);
+const lastSource = lastExchange.querySelector(".source");
+if (lastSource) showSource(lastSource);

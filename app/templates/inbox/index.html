@@ -1,28 +1,50 @@
 {% extends "base.html" %}
-{% from "macros.html" import csrf %}
-{% block title %}Pertanyaan masuk{% endblock %}
+{% from "macros.html" import csrf, book_name %}
+{% block title %}Pertanyaan siswa{% endblock %}
+{% macro share_check(item) %}
+<label class="check"><input type="checkbox" name="add_to_knowledge" value="true" {{ "checked" if item.material_id }}
+  data-confirm-checked="Tutor akan mengajarkan jawaban ini ke semua siswa {{ item.subject.name }} kelas {{ item.school_class.grade }}. Isinya sudah pasti benar?">
+  <span>Pakai juga untuk siswa lain<br><span class="small muted">Tutor akan mengajarkan jawaban ini. Pastikan benar dan tanpa nama siswa.</span></span></label>
+{% endmacro %}
 {% block content %}
-<div><h1>Pertanyaan masuk</h1><p class="muted">Pertanyaan siswa yang tidak ada jawabannya di modul.</p></div>
-<section class="card">
+<div class="page-head"><div><h1>Pertanyaan siswa</h1><p class="muted">Pertanyaan yang jawabannya tidak ada di modul.</p></div></div>
+<section class="sheet">
   <h2>Menunggu jawaban</h2>
-  {% for item in waiting %}
-  <article class="item">
-    <strong class="preline">{{ item.question }}</strong>
-    <span class="small muted">{{ item.student.full_name }} · {{ item.school_class.name }} · {{ item.subject.name }} · {{ item.created_at | waktu }}</span>
-    <form class="form" method="post" action="/guru/pertanyaan/{{ item.id }}/jawab">{{ csrf(csrf_token) }}
-      <label class="field"><span>Jawaban Anda</span><textarea name="answer" rows="3" required></textarea></label>
-      <label class="check"><input type="checkbox" name="add_to_knowledge" value="true">Pakai jawaban ini untuk siswa lain. Pastikan tidak ada nama atau hal pribadi.</label>
-      <div><button class="button primary">Kirim jawaban</button></div></form>
-  </article>
-  {% else %}<p class="muted">Tidak ada pertanyaan yang menunggu.</p>{% endfor %}
+  {% if waiting %}
+  <div class="lines">
+    {% for item in waiting %}
+    <article>
+      <h3 class="preline">{{ item.question }}</h3>
+      <p class="row small muted">{{ book_name(item.subject_id, item.subject.name) }}<span>{{ item.student.full_name }}, {{ item.school_class.name }}, {{ item.created_at | waktu }}</span></p>
+      <form class="form" method="post" action="/guru/pertanyaan/{{ item.id }}/jawab">{{ csrf(csrf_token) }}
+        <label class="field"><span>Jawaban Anda</span><textarea name="answer" rows="3" required></textarea></label>
+        {{ share_check(item) }}
+        <div><button class="button primary">Kirim jawaban</button></div></form>
+    </article>
+    {% endfor %}
+  </div>
+  {% else %}<p class="muted">Tidak ada pertanyaan yang menunggu.</p>{% endif %}
 </section>
 {% if answered %}
-<section class="card">
+<section class="sheet">
   <h2>Sudah dijawab</h2>
-  {% for item in answered %}
-  <article class="item"><strong class="preline">{{ item.question }}</strong><p class="preline">{{ item.answer }}</p>
-    <span class="small muted">{{ item.student.full_name }} · {{ item.school_class.name }} · {{ item.answered_at | waktu }}</span></article>
-  {% endfor %}
+  <div class="lines">
+    {% for item in answered %}
+    <article>
+      <h3 class="preline">{{ item.question }}</h3>
+      <p class="book-text preline">{{ item.answer }}</p>
+      <p class="row small muted">{{ book_name(item.subject_id, item.subject.name) }}<span>{{ item.student.full_name }}, {{ item.school_class.name }}, {{ item.answered_at | waktu }}</span>
+        {% if item.corrected_at %}<span>Dikoreksi {{ item.corrected_at | waktu }}</span>{% endif %}
+        {% if item.material_id %}<span class="state ok">Dipakai tutor</span>{% endif %}</p>
+      <details class="edit"><summary>Koreksi jawaban</summary>
+        <form class="form" method="post" action="/guru/pertanyaan/{{ item.id }}/koreksi">{{ csrf(csrf_token) }}
+          <label class="field"><span>Jawaban yang benar</span><textarea name="answer" rows="3" required>{{ item.answer }}</textarea></label>
+          {{ share_check(item) }}
+          <div><button class="button">Simpan koreksi</button></div></form>
+      </details>
+    </article>
+    {% endfor %}
+  </div>
 </section>
 {% endif %}
 {% endblock %}

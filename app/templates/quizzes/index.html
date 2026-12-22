@@ -1,14 +1,14 @@
 {% extends "base.html" %}
-{% from "macros.html" import csrf, status_badge %}
-{% block title %}Pembuat soal{% endblock %}
+{% from "macros.html" import csrf, status_label, book_name %}
+{% block title %}Soal{% endblock %}
 {% block content %}
-<div {{ "data-auto-refresh" if is_processing }}><h1>Pembuat soal</h1><p class="muted">AI menyusun soal dari modul yang sudah Anda unggah.</p></div>
+<div class="page-head" {{ "data-auto-refresh" if is_processing }}><div><h1>Soal</h1><p class="muted">AI menyusun soal dari modul yang sudah Anda unggah.</p></div></div>
 <div class="split">
-  <section class="card">
+  <section class="sheet">
     <h2>Buat paket soal</h2>
     {% if teachings %}
     <form class="form" method="post">{{ csrf(csrf_token) }}
-      <label class="field"><span>Kelas</span><select name="teaching">{% for item in teachings %}<option value="{{ item.class_id }}-{{ item.subject_id }}">{{ item.subject.name }} · {{ item.school_class.name }}</option>{% endfor %}</select></label>
+      <label class="field"><span>Kelas</span><select name="teaching">{% for item in teachings %}<option value="{{ item.class_id }}-{{ item.subject_id }}">{{ item.subject.name }} {{ item.school_class.name }}</option>{% endfor %}</select></label>
       <label class="field"><span>Topik</span><input type="text" name="topic" placeholder="Fotosintesis" maxlength="150" required></label>
       <label class="field"><span>Tingkat kesulitan</span><select name="difficulty">{% for item in difficulties %}<option value="{{ item.value }}" {{ "selected" if item.value == "sedang" }}>{{ "HOTS" if item.value == "hots" else item.value | capitalize }}</option>{% endfor %}</select></label>
       <div class="pair">
@@ -16,16 +16,20 @@
         <label class="field"><span>Uraian</span><input type="number" name="essay_count" value="2" min="0" max="{{ max_questions }}"></label>
       </div>
       <button class="button primary">Buat soal</button></form>
-    <p class="small muted">Total paling banyak {{ max_questions }} soal per paket.</p>
+    <p class="small muted">Paling banyak {{ max_questions }} soal per paket.</p>
     {% else %}<p class="muted">Anda belum punya pengajaran. Hubungi admin.</p>{% endif %}
   </section>
-  <section class="card">
+  <section class="sheet">
     <h2>Paket soal Anda</h2>
-    {% for quiz in quizzes %}
-    <article class="item"><div class="row between"><a href="/guru/soal/{{ quiz.id }}"><strong>{{ quiz.topic }}</strong></a>{{ status_badge(quiz.status) }}</div>
-      <span class="small muted">{{ quiz.subject.name }} · {{ quiz.school_class.name }} · {{ quiz.created_at | waktu }}</span>
-      {% if quiz.note %}<span class="small">{{ quiz.note }}</span>{% endif %}</article>
-    {% else %}<p class="muted">Belum ada paket soal.</p>{% endfor %}
+    {% if quizzes %}
+    <ul class="lines">
+      {% for quiz in quizzes %}
+      <li><div class="row between"><h3><a href="/guru/soal/{{ quiz.id }}">{{ quiz.topic }}</a></h3>{{ status_label(quiz.status) }}</div>
+        <p class="row small muted">{{ book_name(quiz.subject_id, quiz.subject.name ~ " " ~ quiz.school_class.name) }}<span>{{ quiz.created_at | waktu }}</span>{% include "quizzes/_model.html" %}</p>
+        {% if quiz.note %}<p class="small">{{ quiz.note }}</p>{% endif %}</li>
+      {% endfor %}
+    </ul>
+    {% else %}<p class="muted">Belum ada paket soal.</p>{% endif %}
   </section>
 </div>
 {% endblock %}

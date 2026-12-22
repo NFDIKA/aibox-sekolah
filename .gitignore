@@ -1,7 +1,7 @@
 # Rahasia dan data sekolah: jangan pernah masuk GitHub
 .env
 data/
-hasil-uji*.csv
+hasil-*.csv
 akun-baru-*.xlsx
 
 # Python

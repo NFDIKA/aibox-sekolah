@@ -1,3 +1,4 @@
 * text=auto
 *.docx binary
 *.woff2 binary
+*.bat text eol=crlf
